@@ -161,7 +161,7 @@
             <div id="sf-closed-days" class="flex flex-wrap gap-1.5"></div>
           </div>
           <div>
-            <p class="text-xs font-bold mb-1">営業時間 <span class="text-[var(--ink)]/40 font-normal">任意・時間帯を2つまで設定できます</span></p>
+            <p class="text-xs font-bold mb-1">営業時間 <span class="text-[var(--ink)]/40 font-normal">任意・時間帯を2つまで設定できます（深夜営業は24:00以降＝翌1:00なら25:00のように入力）</span></p>
             <div class="flex items-center gap-1 flex-wrap">
               <select id="sf-hours-start1" class="border border-[var(--line)] rounded px-1 py-1 text-xs"></select>
               <span class="text-xs">〜</span>
@@ -287,7 +287,7 @@
             <div id="wl-closed-days" class="flex flex-wrap gap-1.5"></div>
           </div>
           <div>
-            <p class="text-xs font-bold mb-1">営業時間 <span class="text-[var(--ink)]/40 font-normal">任意・時間帯を2つまで設定できます</span></p>
+            <p class="text-xs font-bold mb-1">営業時間 <span class="text-[var(--ink)]/40 font-normal">任意・時間帯を2つまで設定できます（深夜営業は24:00以降＝翌1:00なら25:00のように入力）</span></p>
             <div class="flex items-center gap-1 flex-wrap">
               <select id="wl-hours-start1" class="border border-[var(--line)] rounded px-1 py-1 text-xs"></select>
               <span class="text-xs">〜</span>
@@ -1271,13 +1271,14 @@
       el.classList.remove("hidden");
     }
 
-    // 営業時間プルダウンの選択肢（6:00〜24:00・30分刻み）。幹事サポートの日程選択とは別に用意。
+    // 営業時間プルダウンの選択肢（0:00〜29:00・30分刻み）。24:00以降は「深夜営業（翌日にまたがる）」の表記として使用。
+    // 幹事サポートの日程選択とは別に用意。
     function hoursSelectOptions(){
       const opts = ['<option value="">--:--</option>'];
-      for(let h=6; h<=24; h++){
+      for(let h=0; h<=29; h++){
         const v = `${String(h).padStart(2,"0")}:00`;
         opts.push(`<option value="${v}">${v}</option>`);
-        if(h<24){
+        if(h<29){
           const v2 = `${String(h).padStart(2,"0")}:30`;
           opts.push(`<option value="${v2}">${v2}</option>`);
         }
@@ -1324,18 +1325,28 @@
       return days.join("・") + "定休";
     }
     // 「営業中」判定（曜日＋時刻ベース。「祝」は実際の祝日カレンダーと連動していないため判定対象外）
+    // 営業時間は24:00以降（例：26:00＝翌2:00）の深夜営業表記に対応しているため、
+    // 「今日の営業時間」だけでなく「昨日から続く深夜営業」も判定する。
     function isOpenNow(s){
       const bh = s.businessHours;
       if(!bh || (!bh.start1 && !bh.start2)) return false;
       const now = new Date();
-      if((s.closedDays||[]).includes(WEEKDAY_JA[now.getDay()])) return false;
-      const cur = now.getHours()*60 + now.getMinutes();
-      const inRange = (start,end)=>{
-        if(!start || !end) return false;
-        const [sh,sm] = start.split(":").map(Number), [eh,em] = end.split(":").map(Number);
-        return cur >= sh*60+sm && cur <= eh*60+em;
+      const curReal = now.getHours()*60 + now.getMinutes();
+      const toMin = (t)=>{ if(!t) return null; const [h,m] = t.split(":").map(Number); return h*60+m; };
+      const inRange = (start,end,cur)=>{
+        const s2 = toMin(start), e2 = toMin(end);
+        if(s2 == null || e2 == null) return false;
+        return cur >= s2 && cur <= e2;
       };
-      return inRange(bh.start1, bh.end1) || inRange(bh.start2, bh.end2);
+      const checkDay = (dayIdx, cur)=>{
+        if((s.closedDays||[]).includes(WEEKDAY_JA[dayIdx])) return false;
+        return inRange(bh.start1, bh.end1, cur) || inRange(bh.start2, bh.end2, cur);
+      };
+      const todayIdx = now.getDay();
+      if(checkDay(todayIdx, curReal)) return true;
+      const yesterdayIdx = (todayIdx + 6) % 7;
+      if(checkDay(yesterdayIdx, curReal + 1440)) return true; // 昨日の深夜営業が今日の早朝まで続いているケース
+      return false;
     }
     // 「行ってみたい店」から昇格して登録するとき、保存成功後に元データを削除するためのID
     let promotingWishId = null;
