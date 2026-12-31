@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>おかログ｜データの引っ越し（オーナー用）</title>
+<style>body{font-family:"Noto Sans JP",sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#1F2421;line-height:1.8}
+button{font:inherit;min-height:44px;padding:0 18px;margin:6px 8px 6px 0;border-radius:8px;border:1px solid #1F2421;background:#fff}button:disabled{opacity:.4}
+pre{background:#F1EBDC;padding:12px;border-radius:8px;white-space:pre-wrap}</style></head><body>
+<h1>データの引っ越し（オーナー用）</h1>
+<p>共有先や連絡先に保存されているメールアドレスを、メールアドレスを含まない形に置き換えます。1回だけ行い、終わったらこのページは消します。</p>
+<button id="login">Googleでログイン</button><br>
+<button id="check" disabled>1. 件数を調べる</button><button id="backup" disabled>2. 控えを保存</button><button id="run" disabled>3. 引っ越しを実行</button>
+<pre id="log" aria-live="polite">オーナーのアカウントでログインしてください。</pre>
+<script type="module">
+import { db, auth, googleProvider } from "./firebase-init.js";
+import { ensureUserDoc, generateShareId } from "./account.js";
+import { collection, getDocs, doc, writeBatch, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { signInWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+const $ = id => document.getElementById(id), log = t => { $("log").textContent = t; };
+let data = null, plan = null;
+$("login").onclick = ()=> signInWithPopup(auth, googleProvider).catch(e=> log(`ログインに失敗しました：${e.code || e.message}`));
+onAuthStateChanged(auth, async user=>{
+  $("check").disabled = $("backup").disabled = $("run").disabled = true;
+  if(!user) return;
+  try{
+    const me = await ensureUserDoc(user);
+    if(me.role !== "owner"){ log("オーナーのアカウントではないため、使えません。"); return; }
+    $("check").disabled = false; log("ログインしました。「1. 件数を調べる」を押してください。");
+  }catch(e){ log(`読み込みに失敗しました：${e.code || e.message}`); }
+});
+async function load(){
+  const names = ["users","shareIds","contacts","groups","wishlist"];
+  const snaps = await Promise.all(names.map(n=> getDocs(collection(db,n))));
+  return Object.fromEntries(names.map((n,i)=> [n, snaps[i].docs.map(d=>({ id:d.id, ...d.data() }))]));
+}
+const has = (o,k)=> Object.prototype.hasOwnProperty.call(o,k);
+function makePlan(d){
+  const low = e=> String(e||"").toLowerCase();
+  const uidOf = new Map(d.users.filter(u=>u.email).map(u=> [low(u.email), u.id]));
+  const taken = new Map(d.shareIds.map(s=> [s.id, s.uid]));
+  const ops = [], lost = { contacts:0, groups:0, wishlist:0 }, count = { shareIds:0, contacts:0, groups:0, wishlist:0 };
+  const conv = (emails, kind)=>{ const r = [...new Set(emails.map(low))].map(e=> uidOf.get(e)); lost[kind] += r.filter(x=>!x).length; return r.filter(Boolean); };
+  d.users.forEach(u=>{
+    let id = u.shareId;
+    if(id && taken.get(id) === u.id) return;
+    if(!id || taken.has(id)){ do{ id = generateShareId(); }while(taken.has(id)); ops.push(["update","users",u.id,{ shareId:id }]); }
+    taken.set(id, u.id); count.shareIds++;
+    ops.push(["set","shareIds",id,{ uid:u.id, displayName:u.displayName || "名無しさん" }]);
+  });
+  d.contacts.filter(c=> has(c,"email")).forEach(c=>{
+    const uid = c.uid || uidOf.get(low(c.email));
+    if(!uid){ lost.contacts++; return; } // 相手が未登録。本人だけが見られる控えとしてそのまま残す
+    count.contacts++; ops.push(["update","contacts",c.id,{ uid, email:deleteField() }]);
+  });
+  d.groups.filter(g=> has(g,"memberEmails")).forEach(g=>{
+    count.groups++;
+    ops.push(["update","groups",g.id,{ memberUids:[...new Set([...(g.memberUids||[]), ...conv(g.memberEmails||[],"groups")])], memberEmails:deleteField() }]);
+  });
+  d.wishlist.filter(w=> has(w,"sharedWith") || has(w,"sharedWithEmails")).forEach(w=>{
+    count.wishlist++;
+    const emails = [...(w.sharedWithEmails||[]), ...(w.sharedWith||[]).map(s=>s.email)].filter(Boolean);
+    ops.push(["update","wishlist",w.id,{ sharedWithUids:[...new Set([...(w.sharedWithUids||[]), ...conv(emails,"wishlist")])], sharedWith:deleteField(), sharedWithEmails:deleteField() }]);
+  });
+  return { ops, lost, count };
+}
+const summary = p=> `直すデータ\n・共有IDの登録：${p.count.shareIds}件\n・連絡先：${p.count.contacts}件\n・グループ：${p.count.groups}件\n・行ってみたい店：${p.count.wishlist}件\n\n相手がおかログに未登録で、置き換えられないもの\n・連絡先：${p.lost.contacts}件（そのまま残ります）\n・グループのメンバー：${p.lost.groups}人（控えにだけ残ります）\n・店の共有先：${p.lost.wishlist}人（控えにだけ残ります）`;
+$("check").onclick = async ()=>{
+  try{ data = await load(); plan = makePlan(data); $("backup").disabled = false; $("run").disabled = true; log(summary(plan) + "\n\n次に「2. 控えを保存」を押してください。"); }
+  catch(e){ log(`調べられませんでした：${e.code || e.message}\n引っ越し用のルールが公開されているか確認してください。`); }
+};
+$("backup").onclick = ()=>{
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download = `okalog_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  $("run").disabled = false;
+  log(summary(plan) + "\n\n控えのファイルを保存しました。メールアドレスが入っているので、人に渡さないでください。\nファイルがあることを確かめてから「3. 引っ越しを実行」を押してください。");
+};
+$("run").onclick = async ()=>{
+  if(!confirm("引っ越しを実行します。控えのファイルは保存できていますか？")) return;
+  $("run").disabled = $("check").disabled = $("backup").disabled = true;
+  try{
+    for(let i=0;i<plan.ops.length;i+=300){
+      const b = writeBatch(db);
+      plan.ops.slice(i,i+300).forEach(([k,c,id,v])=> k === "set" ? b.set(doc(db,c,id),v) : b.update(doc(db,c,id),v));
+      await b.commit(); log(`実行中… ${Math.min(i+300,plan.ops.length)} / ${plan.ops.length}`);
+    }
+    const rest = makePlan(await load());
+    log(rest.ops.length ? `まだ ${rest.ops.length}件 残っています。「1. 件数を調べる」からやり直してください。` : "引っ越しが終わりました。残りは0件です。\n次に、Firebaseのルールを通常版（firestore.rules）に差し替えてください。");
+  }catch(e){ log(`途中で止まりました：${e.code || e.message}\n「1. 件数を調べる」からやり直せます。すでに終わった分は二重になりません。`); }
+  $("check").disabled = false;
+};
+</script></body></html>

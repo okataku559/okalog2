@@ -465,11 +465,10 @@
     import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import { GENRES, SCENES, REGIONS, BUDGET_RANGES, WEEKDAYS } from "./constants.js";
     import {
-      GOOGLE_MAPS_API_KEY, EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID,
-      EMAILJS_TEMPLATE_ID, EMAILJS_WISHLIST_TEMPLATE_ID, EMAILJS_SHARE_TEMPLATE_ID
+      GOOGLE_MAPS_API_KEY
     } from "./firebase-init.js";
-    import emailjs from "https://esm.run/@emailjs/browser";
-    emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    import { ensureUserDoc, saveDisplayName, findByShareId, getOwnerUids as fetchOwnerUids } from "./account.js";
+    import { escapeHtml, safeUrl, safeLink } from "./safe.js";
 
     // ---------------------------------------------------------------
     // アプリ内ブラウザ（LINE・Instagram・Facebook等）の検知
@@ -495,32 +494,10 @@
     let currentNickname = "";
     let currentShareId = "";
 
-    function generateShareId(){
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 紛らわしい文字(0,O,1,I等)を除外
-      let id = "";
-      for(let i=0;i<6;i++) id += chars[Math.floor(Math.random()*chars.length)];
-      return id;
-    }
-    async function ensureUserDoc(user){
-      const ref = doc(db, "users", user.uid);
-      const snap = await getDoc(ref).catch(()=>null);
-      if(!snap || !snap.exists()){
-        await setDoc(ref, {
-          email: user.email, displayName: user.displayName || "名無しさん",
-          role: "member", shareId: generateShareId(), createdAt: new Date().toISOString(),
-        });
-      }else if(!snap.data().shareId){
-        // 既存アカウントに共有IDがまだ無い場合は、ここで発行する
-        await updateDoc(ref, { shareId: generateShareId() });
-      }
-      const fresh = await getDoc(ref);
-      return fresh.data();
-    }
-
     async function changeNickname(){
       const next = prompt("表示名（口コミ・行ってみたい店リストに表示される名前）を入力してください", currentNickname || "");
       if(!next) return;
-      await updateDoc(doc(db, "users", currentUser.uid), { displayName: next });
+      await saveDisplayName(currentUser.uid, currentShareId, next);
       currentNickname = next;
       renderAuthArea();
     }
@@ -823,12 +800,12 @@
       REGIONS.forEach(region=>{
         const here = region.prefectures.filter(p=> used.has(p));
         if(!here.length) return;
-        html += `<optgroup label="${region.name}">` + here.map(p=>`<option value="${p}">${p}</option>`).join("") + `</optgroup>`;
+        html += `<optgroup label="${region.name}">` + here.map(p=>`<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("") + `</optgroup>`;
       });
       // 万一REGIONSに無い都道府県名（表記ゆれ等）が登録されていた場合も、その他として拾っておく
       const known = new Set(REGIONS.flatMap(r=> r.prefectures));
       const others = [...used].filter(p=> !known.has(p));
-      if(others.length) html += `<optgroup label="その他">` + others.map(p=>`<option value="${p}">${p}</option>`).join("") + `</optgroup>`;
+      if(others.length) html += `<optgroup label="その他">` + others.map(p=>`<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("") + `</optgroup>`;
       return html;
     }
     function fillPrefSelect(){
@@ -846,7 +823,7 @@
       }
       // 登録済みデータから実際に存在するエリアだけを一覧にする（AREA_TREEに無い新しいエリアも自動で拾える）
       const areas = [...new Set(allStores.filter(s=> s.prefecture === state.pref).map(s=> s.area).filter(Boolean))].sort();
-      sel.innerHTML = `<option value="">エリア（すべて）</option>` + areas.map(a=>`<option value="${a}">${a}</option>`).join("");
+      sel.innerHTML = `<option value="">エリア（すべて）</option>` + areas.map(a=>`<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
       sel.disabled = false; sel.value = state.area;
     }
     function fillGenreSelect(){
@@ -973,7 +950,7 @@
               <h3 class="font-bold text-base truncate">${escapeHtml(s.name)}${trendingBadge}${openNowBadge}${deleteBadge}${!hasLocation ? ' <span class="text-[10px] text-white bg-[var(--shu)] rounded-full px-2 py-0.5 align-middle">⚠ 地図位置未設定</span>' : ''}${hasMissingData && isOwner ? ` <span class="text-[10px] text-white bg-[var(--kin)] rounded-full px-2 py-0.5 align-middle">⚠ データ不備（${missingFields.join("・")}未設定）</span>` : ''}${dupCandidate ? ` <span class="text-[10px] text-white bg-[var(--kin)] rounded-full px-2 py-0.5 align-middle">⚠ 重複候補あり（${escapeHtml(dupCandidate.name)}と近い）</span>` : ''}</h3>
               <p class="text-xs text-[var(--ink)]/60">${escapeHtml(s.area) || "エリア未設定"} ／ ${escapeHtml(s.genre) || "ジャンル未設定"}${(userLocation && s.lat && s.lng) ? ` ／ <span class="text-[var(--wish)]">${formatDistance(haversineKm(userLocation.lat, userLocation.lng, s.lat, s.lng))}</span>` : ""}</p>
               <p class="text-[var(--kin)] text-sm">${starString(s.taste||0)}</p>
-              <div class="flex flex-wrap gap-1 mt-1">${(s.scenes||[]).map(sc=>`<span class="text-[10px] bg-[var(--paper-dim)] text-[var(--ink)]/70 rounded-full px-2 py-0.5">${sc}</span>`).join("")}</div>
+              <div class="flex flex-wrap gap-1 mt-1">${(s.scenes||[]).map(sc=>`<span class="text-[10px] bg-[var(--paper-dim)] text-[var(--ink)]/70 rounded-full px-2 py-0.5">${escapeHtml(sc)}</span>`).join("")}</div>
             </div>
             ${currentUser ? `<button data-role="favorite" aria-label="お気に入り" class="shrink-0 text-xl leading-none">${myFavorites.has(`official:${s.id}`) ? "❤️" : "🤍"}</button>` : ""}
           </div>
@@ -1038,16 +1015,12 @@
         box.innerHTML = `<p class="text-xs text-[var(--ink)]/50">読み込み中…</p>`;
         const snap = await getDocs(query(collection(db,"reviews"), where("restaurantId","==",store.id)));
         const reviews = snap.docs.map(d=>d.data()).sort((a,b)=> (b.createdAt||"").localeCompare(a.createdAt||""));
-        const reviewUids = [...new Set(reviews.filter(r=>r.authorUid).map(r=>r.authorUid))];
-        await Promise.all(reviewUids.map(uid=> getEmailForUid(uid)));
         box.innerHTML = "";
         if(reviews.length === 0){
           box.innerHTML = `<p class="text-xs text-[var(--ink)]/50">まだ口コミがありません。</p>`;
         }else{
           reviews.forEach(r=>{
-            const email = r.authorUid ? uidEmailCache[r.authorUid] : null;
-            const contact = email ? myContacts.find(c=> c.email.toLowerCase() === email) : null;
-            const displayName = contact ? contact.nickname : (r.nickname || "名無しさん");
+            const displayName = contactName(r.authorUid) || r.nickname || "名無しさん";
             const p = document.createElement("p");
             p.className = "text-xs";
             const ratingStr = r.rating ? `<span class="text-[var(--kin)]">${starString(r.rating)}</span> ` : "";
@@ -1167,9 +1140,9 @@
           ${LINK_LABEL_PRESETS.map(p=>`<option value="${p}"${label===p?" selected":""}>${p}</option>`).join("")}
           <option value="__custom__"${isCustom?" selected":""}>その他（自由入力）</option>
         </select>
-        <input type="text" placeholder="種類名を入力" value="${isCustom?label:""}"
+        <input type="text" placeholder="種類名を入力" value="${isCustom?escapeHtml(label):""}"
                class="${isCustom?"":"hidden"} w-24 shrink-0 border border-[var(--line)] rounded px-1 py-1 text-xs" data-role="link-label-custom">
-        <input type="text" placeholder="URL" value="${url||""}"
+        <input type="text" placeholder="URL" value="${escapeHtml(url)}"
                class="flex-1 min-w-[100px] border border-[var(--line)] rounded px-2 py-1 text-xs" data-role="link-url">
         <button type="button" class="text-xs text-[var(--shu)] shrink-0 px-1" data-role="link-remove">✕</button>
       `;
@@ -1199,8 +1172,8 @@
     }
     function renderLinkPills(links, colorVar){
       if(!links.length) return "";
-      return `<div class="flex flex-wrap gap-3 mt-1">${links.map(l=>
-        `<a href="${l.url}" target="_blank" rel="noopener" class="text-xs underline underline-offset-2" style="color:var(${colorVar})" onclick="event.stopPropagation()">${l.label || "リンクを見る"}</a>`
+      return `<div class="flex flex-wrap gap-3 mt-1">${links.map(l=> ({ url: safeUrl(l.url), label: l.label })).filter(l=> l.url).map(l=>
+        `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="text-xs underline underline-offset-2" style="color:var(${colorVar})" onclick="event.stopPropagation()">${escapeHtml(l.label || "リンクを見る")}</a>`
       ).join("")}</div>`;
     }
 
@@ -1208,13 +1181,6 @@
     // 同じ店名の重複チェック（実際に行って良かった店・行ってみたい店の両方を横断）
     // 完全ブロックはせず、警告のみ表示する（同名の別支店の可能性があるため）
     // ---------------------------------------------------------------
-    // ユーザーが入力した文字列をHTMLとして安全に表示するためのエスケープ関数
-    // （XSS対策：innerHTMLで表示する箇所は必ずこれを通す）
-    function escapeHtml(str){
-      return String(str ?? "").replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
-    }
     function normalizeName(name){
       return (name||"").trim().toLowerCase().replace(/\s+/g,"");
     }
@@ -1569,7 +1535,7 @@
         areaSel.disabled = true;
       }else{
         const areas = [...new Set(allWishItems.filter(i=> i.prefecture === wlFilter.pref).map(i=> i.area).filter(Boolean))].sort();
-        areaSel.innerHTML = `<option value="">エリア（すべて）</option>` + areas.map(a=>`<option value="${a}">${a}</option>`).join("");
+        areaSel.innerHTML = `<option value="">エリア（すべて）</option>` + areas.map(a=>`<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
         areaSel.disabled = false; areaSel.value = wlFilter.area;
       }
       document.getElementById("wl-f-genre").innerHTML = `<option value="">ジャンル（すべて）</option>` + GENRES.map(g=>`<option value="${g}">${g}</option>`).join("");
@@ -1602,24 +1568,15 @@
     // ---------------------------------------------------------------
     // 連絡先（友達）・グループ・共有先の選択
     // ---------------------------------------------------------------
-    let myContacts = [];       // [{id, nickname, email}]
-    let myGroups = [];         // [{id, name, memberEmails}]
-    let wlShareEmails = new Set(); // 今フォームで選択中の共有先メールアドレス
-    let previousShareEmails = []; // 編集開始時点の共有先（新規追加分だけ通知するための比較用）
+    // 相手はすべて uid で扱う（メールアドレスは使わない）
+    let myContacts = [];       // [{id, nickname, uid}]
+    let myGroups = [];         // [{id, name, memberUids}]
+    let wlShareUids = new Set(); // 今フォームで選択中の共有先
+    let previousShareUids = [];  // 編集開始時点の共有先（新規追加分だけ通知するための比較用）
 
-    function nicknameForEmail(email){
-      const c = myContacts.find(c=> c.email.toLowerCase() === email.toLowerCase());
-      return c ? c.nickname : email;
-    }
-    // uid→メールアドレスの解決キャッシュ（相手が自分の連絡先に登録されているか調べるために使用）
-    let uidEmailCache = {};
-    async function getEmailForUid(uid){
-      if(uid in uidEmailCache) return uidEmailCache[uid];
-      try{
-        const snap = await getDoc(doc(db,"users",uid));
-        uidEmailCache[uid] = snap.exists() ? (snap.data().email||"").toLowerCase() : null;
-      }catch(e){ uidEmailCache[uid] = null; }
-      return uidEmailCache[uid];
+    // 自分の連絡先に登録している相手なら、自分がつけた呼び方を返す
+    function contactName(uid){
+      return uid ? (myContacts.find(c=> c.uid === uid)?.nickname || "") : "";
     }
 
     // ---------------------------------------------------------------
@@ -1630,8 +1587,7 @@
     let ownerUidsCache = null;
     async function getOwnerUids(){
       if(ownerUidsCache) return ownerUidsCache;
-      const snap = await getDocs(query(collection(db,"users"), where("role","==","owner")));
-      ownerUidsCache = snap.docs.map(d=> d.id);
+      ownerUidsCache = await fetchOwnerUids();
       return ownerUidsCache;
     }
     async function createNotification(recipientUid, type, title, body, link){
@@ -1686,7 +1642,7 @@
         `;
         row.querySelector('[data-role="body"]').addEventListener("click", async ()=>{
           if(!n.read) await updateDoc(doc(db,"notifications",n.id), { read: true });
-          if(n.link) window.location.href = n.link;
+          if(safeLink(n.link)) window.location.href = safeLink(n.link);
         });
         row.querySelector('[data-role="delete"]').addEventListener("click", async (e)=>{
           e.stopPropagation();
@@ -1720,12 +1676,12 @@
     function renderShareChips(){
       const box = document.getElementById("wl-share-chips");
       box.innerHTML = "";
-      [...wlShareEmails].forEach(email=>{
+      [...wlShareUids].forEach(uid=>{
         const chip = document.createElement("span");
         chip.className = "text-xs bg-[var(--wish)] text-white rounded-full pl-3 pr-1 py-1 flex items-center gap-1";
-        chip.innerHTML = `${escapeHtml(nicknameForEmail(email))} <button type="button" class="font-bold px-1">✕</button>`;
+        chip.innerHTML = `${escapeHtml(contactName(uid) || "連絡先にない人")} <button type="button" class="font-bold px-1">✕</button>`;
         chip.querySelector("button").addEventListener("click", ()=>{
-          wlShareEmails.delete(email);
+          wlShareUids.delete(uid);
           renderShareChips(); renderContactsList();
         });
         box.appendChild(chip);
@@ -1734,12 +1690,12 @@
     function renderContactsList(){
       const box = document.getElementById("wl-contacts-list");
       if(!myContacts.length){
-        box.innerHTML = `<p class="text-[10px] text-[var(--ink)]/40">まだ連絡先がありません。下で名前とメールアドレスを入力して追加してください。</p>`;
+        box.innerHTML = `<p class="text-[10px] text-[var(--ink)]/40">まだ連絡先がありません。下で友達の共有IDを入力して追加してください。</p>`;
         return;
       }
       box.innerHTML = "";
-      myContacts.forEach(c=>{
-        const active = wlShareEmails.has(c.email.toLowerCase());
+      myContacts.filter(c=> c.uid).forEach(c=>{
+        const active = wlShareUids.has(c.uid);
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "text-xs border rounded-full px-3 py-1";
@@ -1748,8 +1704,7 @@
         chip.style.color = active ? "#fff" : "var(--wish)";
         chip.textContent = c.nickname;
         chip.addEventListener("click", ()=>{
-          const email = c.email.toLowerCase();
-          wlShareEmails.has(email) ? wlShareEmails.delete(email) : wlShareEmails.add(email);
+          wlShareUids.has(c.uid) ? wlShareUids.delete(c.uid) : wlShareUids.add(c.uid);
           renderShareChips(); renderContactsList();
         });
         box.appendChild(chip);
@@ -1758,7 +1713,7 @@
     function renderGroupSelect(){
       const sel = document.getElementById("wl-group-select");
       sel.innerHTML = myGroups.length
-        ? myGroups.map(g=> `<option value="${g.id}">${g.name}（${g.memberEmails.length}人）</option>`).join("")
+        ? myGroups.map(g=> `<option value="${g.id}">${escapeHtml(g.name)}（${(g.memberUids||[]).length}人）</option>`).join("")
         : `<option value="">グループ未作成</option>`;
     }
     async function loadContactsAndGroups(){
@@ -1843,16 +1798,15 @@
       if(!shareId){ alert("友達から教えてもらった共有IDを入力してください"); return; }
       if(shareId === currentShareId){ alert("自分自身の共有IDです。"); return; }
       try{
-        const snap = await getDocs(query(collection(db,"users"), where("shareId","==",shareId)));
-        if(snap.empty){ alert("その共有IDのユーザーが見つかりませんでした。番号を確認してください。"); return; }
-        const found = snap.docs[0].data();
-        const email = found.email.toLowerCase();
-        const nickname = found.displayName || "名無しさん";
+        const found = await findByShareId(shareId);
+        if(!found){ alert("その共有IDのユーザーが見つかりませんでした。番号を確認してください。"); return; }
         // 既に連絡先にあれば重複登録しない
-        if(!myContacts.some(c=> c.email.toLowerCase() === email)){
-          await addDoc(collection(db,"contacts"), { ownerUid: currentUser.uid, nickname, email, createdAt: new Date().toISOString() });
+        if(!contactName(found.uid)){
+          await addDoc(collection(db,"contacts"), {
+            ownerUid: currentUser.uid, nickname: found.displayName || "名無しさん", uid: found.uid, createdAt: new Date().toISOString(),
+          });
         }
-        wlShareEmails.add(email);
+        wlShareUids.add(found.uid);
         input.value = "";
         await loadContactsAndGroups();
       }catch(err){
@@ -1865,16 +1819,16 @@
       const groupId = document.getElementById("wl-group-select").value;
       const group = myGroups.find(g=> g.id === groupId);
       if(!group) return;
-      group.memberEmails.forEach(e=> wlShareEmails.add(e.toLowerCase()));
+      (group.memberUids||[]).forEach(uid=> wlShareUids.add(uid));
       renderShareChips(); renderContactsList();
     });
     document.getElementById("wl-new-group-btn").addEventListener("click", async ()=>{
-      if(wlShareEmails.size === 0){ alert("先に連絡先をチェックして、グループに入れる人を選んでください"); return; }
+      if(wlShareUids.size === 0){ alert("先に連絡先をチェックして、グループに入れる人を選んでください"); return; }
       const name = prompt("グループ名を入力してください（例：家族、会社の同僚）");
       if(!name) return;
       try{
         await addDoc(collection(db,"groups"), {
-          ownerUid: currentUser.uid, name, memberEmails: [...wlShareEmails], createdAt: new Date().toISOString(),
+          ownerUid: currentUser.uid, name, memberUids: [...wlShareUids], createdAt: new Date().toISOString(),
         });
         await loadContactsAndGroups();
       }catch(err){
@@ -1905,8 +1859,8 @@
       document.getElementById("wl-form-title").textContent = "＋ 行ってみたいお店を登録する";
       document.getElementById("btn-add-wish").textContent = "登録する";
       document.getElementById("btn-wl-cancel-edit").classList.add("hidden");
-      wlShareEmails = new Set();
-      previousShareEmails = [];
+      wlShareUids = new Set();
+      previousShareUids = [];
       renderShareChips(); renderContactsList();
       document.getElementById("wl-name-warning").classList.add("hidden");
       document.getElementById("wl-address-warning").classList.add("hidden");
@@ -1951,8 +1905,8 @@
       document.getElementById("wl-form-title").textContent = "「" + item.name + "」を編集する";
       document.getElementById("btn-add-wish").textContent = "更新する";
       document.getElementById("btn-wl-cancel-edit").classList.remove("hidden");
-      wlShareEmails = new Set((item.sharedWithEmails || []).map(e=> e.toLowerCase()));
-      previousShareEmails = [...wlShareEmails];
+      wlShareUids = new Set(item.sharedWithUids || []);
+      previousShareUids = [...wlShareUids];
       renderShareChips(); renderContactsList();
       showNameWarning("wl-name-warning", item.name, { excludeWishId: item.id });
       document.getElementById("wl-form-details").open = true;
@@ -1964,28 +1918,9 @@
       document.getElementById("wl-form-details").open = false;
     });
 
-    async function notifySharedRecipients(storeName, newEmails, itemId){
-      for(const email of newEmails){
-        // アプリ内通知：相手がおかログにログイン済み（＝usersにアカウントがある）なら通知を作成
-        try{
-          const snap = await getDocs(query(collection(db,"users"), where("email","==",email)));
-          if(!snap.empty){
-            await createNotification(snap.docs[0].id, "wishlist_shared", `「${storeName}」が共有されました`,
-              `${currentNickname}さんが共有しました。`, itemId ? `index.html?mode=wishlist&highlight=${itemId}` : null);
-          }
-        }catch(e){
-          console.error("共有のアプリ内通知の作成に失敗しました", email, e);
-        }
-        // メール通知（EmailJSの共有用テンプレートが設定されている場合のみ）
-        if(!EMAILJS_SHARE_TEMPLATE_ID || EMAILJS_SHARE_TEMPLATE_ID.includes("ここに")) continue;
-        try{
-          await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_SHARE_TEMPLATE_ID, {
-            to_email: email, sharer_name: currentNickname, store_name: storeName,
-          });
-        }catch(e){
-          console.error("共有通知メールの送信に失敗しました", email, e);
-        }
-      }
+    async function notifySharedRecipients(storeName, newUids, itemId){
+      await Promise.all(newUids.map(uid=> createNotification(uid, "wishlist_shared", `「${storeName}」が共有されました`,
+        `${currentNickname}さんが共有しました。`, itemId ? `index.html?mode=wishlist&highlight=${itemId}` : null)));
     }
 
     document.getElementById("btn-add-wish").addEventListener("click", async ()=>{
@@ -2006,9 +1941,8 @@
       const address = document.getElementById("wl-address").value.trim();
       const links = collectLinks(document.getElementById("wl-links"));
       const anonymous = document.getElementById("wl-anonymous").checked;
-      const shareEmailsArr = [...wlShareEmails];
-      const sharedWith = shareEmailsArr.map(e=> ({ email: e, nickname: nicknameForEmail(e) }));
-      const newlyShared = shareEmailsArr.filter(e=> !previousShareEmails.includes(e));
+      const sharedWithUids = [...wlShareUids];
+      const newlyShared = sharedWithUids.filter(uid=> !previousShareUids.includes(uid));
       const btn = document.getElementById("btn-add-wish");
       btn.disabled = true;
       try{
@@ -2018,7 +1952,7 @@
           await updateDoc(doc(db,"wishlist",editId), {
             name, memo, genre, budget, businessHours, closedDays, prefecture, area, scenes, links, referenceUrl: links[0]?.url || "", address,
             lat: geo ? geo.lat : null, lng: geo ? geo.lng : null,
-            anonymous, sharedWith, sharedWithEmails: shareEmailsArr,
+            anonymous, sharedWithUids,
           });
         }else{
           const newRef = await addDoc(collection(db,"wishlist"), {
@@ -2027,7 +1961,7 @@
             addedBy: currentUser.uid,
             addedByNickname: currentNickname,
             anonymous,
-            sharedWith, sharedWithEmails: shareEmailsArr,
+            sharedWithUids,
             status: "unvisited",
             impression: "", impressionByNickname: "",
             createdAt: new Date().toISOString(),
@@ -2097,7 +2031,7 @@
         return;
       }
       const areas = [...new Set(ppSourceItems().filter(it=> it.prefecture === ppFilter.pref).map(it=> it.area).filter(Boolean))].sort();
-      areaSel.innerHTML = `<option value="">エリア（すべて）</option>` + areas.map(a=>`<option value="${a}">${a}</option>`).join("");
+      areaSel.innerHTML = `<option value="">エリア（すべて）</option>` + areas.map(a=>`<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
       areaSel.disabled = false; areaSel.value = ppFilter.area;
     }
     function ppFillFilterSelects(){
@@ -2128,7 +2062,7 @@
       box.innerHTML = items.map(it=>{
         const key = `${ppActiveSource}:${it.id}`;
         return `<label class="flex items-center gap-2 text-xs">
-          <input type="checkbox" value="${key}" data-role="pp-store-check"${ppSelected.has(key)?" checked":""}>
+          <input type="checkbox" value="${escapeHtml(key)}" data-role="pp-store-check"${ppSelected.has(key)?" checked":""}>
           ${escapeHtml(it.name)}${it.area ? `（${escapeHtml(it.area)}）` : ""}
         </label>`;
       }).join("") || `<p class="text-xs text-[var(--ink)]/50">条件に合う登録がありません。</p>`;
@@ -2270,12 +2204,11 @@
 
     function applyWishlistFilter(){
       if(viewMode !== "wishlist") return;
-      const myEmail = currentUser?.email?.toLowerCase();
       const kw = wlFilter.keyword.trim().toLowerCase();
       const nearActive = state.nearMeOnly && !!userLocation;
       let filtered = allWishItems.filter(item=>{
         if(wlFilter.mine === "mine" && !(currentUser && item.addedBy === currentUser.uid)) return false;
-        if(wlFilter.mine === "shared" && !(myEmail && (item.sharedWithEmails||[]).includes(myEmail))) return false;
+        if(wlFilter.mine === "shared" && !(currentUser && (item.sharedWithUids||[]).includes(currentUser.uid))) return false;
         if(wlFilter.status !== "all" && item.status !== wlFilter.status) return false;
         if(wlFilter.favoritesOnly && !myFavorites.has(`wishlist:${item.id}`)) return false;
         if(wlFilter.openNowOnly && !isOpenNow(item)) return false;
@@ -2300,6 +2233,13 @@
       renderMarkers(filtered, "wishlist");
     }
 
+    // 共有先の表示。自分の連絡先にいない相手は人数だけを出す
+    function sharedNames(uids){
+      const names = uids.map(contactName).filter(Boolean).map(escapeHtml);
+      const rest = uids.length - names.length;
+      if(rest) names.push(names.length ? `ほか${rest}人` : `${rest}人`);
+      return names.join("、");
+    }
     async function renderWishlistList(items){
       const list = document.getElementById("list"); const empty = document.getElementById("empty-state");
       document.getElementById("result-count").textContent = `${items.length}件`;
@@ -2307,18 +2247,8 @@
 
       // 自分の連絡先に登録している相手なら、登録者名・感想投稿者名を自分がつけた呼び方で表示する
       // （匿名登録は対象外＝相手の匿名性を守るため、連絡先で名寄せしても表示は変えない）
-      const uidsToResolve = new Set();
-      items.forEach(item=>{
-        if(!item.anonymous && item.addedBy) uidsToResolve.add(item.addedBy);
-        if(item.status === "visited" && item.impressionByUid) uidsToResolve.add(item.impressionByUid);
-      });
-      await Promise.all([...uidsToResolve].map(uid=> getEmailForUid(uid)));
       function friendlyNameForUid(uid, fallback){
-        if(!uid) return escapeHtml(fallback);
-        const email = uidEmailCache[uid];
-        if(!email) return escapeHtml(fallback);
-        const contact = myContacts.find(c=> c.email.toLowerCase() === email);
-        return escapeHtml(contact ? contact.nickname : fallback);
+        return escapeHtml(contactName(uid) || fallback);
       }
 
       items.forEach(item=>{
@@ -2332,10 +2262,9 @@
         const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
         const hasLocation = !!(item.lat && item.lng);
         const hasAddressButNoLocation = !!item.address && !hasLocation;
-        const myEmail = currentUser?.email?.toLowerCase();
-        const sharedWithMe = myEmail && (item.sharedWithEmails||[]).includes(myEmail) && !isMine;
-        const shareLabel = (isMine || currentRole==="owner") && item.sharedWith?.length
-          ? `<p class="text-[10px] text-[var(--wish)] mt-1">共有先：${item.sharedWith.map(s=>escapeHtml(nicknameForEmail(s.email)||s.nickname||s.email)).join("、")}</p>` : "";
+        const sharedWithMe = !!currentUser && (item.sharedWithUids||[]).includes(currentUser.uid) && !isMine;
+        const shareLabel = (isMine || currentRole==="owner") && item.sharedWithUids?.length
+          ? `<p class="text-[10px] text-[var(--wish)] mt-1">共有先：${sharedNames(item.sharedWithUids)}</p>` : "";
 
         const card = document.createElement("article");
         card.className = "store-card wish-card bg-white border border-[var(--line)] rounded-xl p-3";
@@ -2348,7 +2277,7 @@
               ${item.budget ? `<p class="text-xs text-[var(--ink)]/60 mt-1">予算目安：${escapeHtml(item.budget)}</p>` : ""}
               ${(formatBusinessHours(item.businessHours) || formatClosedDays(item.closedDays)) ? `<p class="text-xs text-[var(--ink)]/60 mt-1">営業時間：${[formatBusinessHours(item.businessHours), formatClosedDays(item.closedDays)].filter(Boolean).map(escapeHtml).join("　")}</p>` : ""}
               ${item.memo ? `<p class="text-xs text-[var(--ink)]/70 mt-1">${escapeHtml(item.memo)}</p>` : ""}
-              ${(item.scenes||[]).length ? `<div class="flex flex-wrap gap-1 mt-1">${item.scenes.map(sc=>`<span class="text-[10px] bg-[var(--paper-dim)] text-[var(--ink)]/70 rounded-full px-2 py-0.5">${sc}</span>`).join("")}</div>` : ""}
+              ${(item.scenes||[]).length ? `<div class="flex flex-wrap gap-1 mt-1">${item.scenes.map(sc=>`<span class="text-[10px] bg-[var(--paper-dim)] text-[var(--ink)]/70 rounded-full px-2 py-0.5">${escapeHtml(sc)}</span>`).join("")}</div>` : ""}
               ${item.address ? `<p class="text-xs text-[var(--ink)]/60 mt-1">${escapeHtml(item.address)}</p>` : ""}
               <div class="flex flex-wrap gap-3 mt-1 items-center">
                 ${hasLocation ? `<a href="${mapUrl}" target="_blank" rel="noopener" class="text-xs text-[var(--wish)] underline underline-offset-2">Googleマップで見る</a>` : ""}
@@ -2444,18 +2373,6 @@
       if(!item.addedBy || item.addedBy === currentUser.uid) return;
       await createNotification(item.addedBy, "wishlist_comment", `「${item.name}」に感想が届きました`,
         `${currentNickname}さん：${impressionText}`, `index.html?mode=wishlist&highlight=${item.id}`);
-      try{
-        const userSnap = await getDoc(doc(db,"users",item.addedBy));
-        if(!userSnap.exists()) return;
-        const toEmail = userSnap.data().email;
-        if(!toEmail) return;
-        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_WISHLIST_TEMPLATE_ID, {
-          to_email: toEmail, store_name: item.name,
-          commenter_name: currentNickname, impression_text: impressionText,
-        });
-      }catch(e){
-        console.error("行ってみたい店リストの通知メール送信に失敗しました", e);
-      }
     }
 
     function focusWishItem(item){
@@ -2463,7 +2380,7 @@
         map.panTo({lat:item.lat, lng:item.lng}); map.setZoom(16);
         const marker = markers[item.id];
         if(marker){
-          infoWindow.setContent(`<strong>${item.name}</strong>（行ってみたい店）<br><a href="#" onclick="window.__gotoListCard('${item.id}');return false;" style="color:#2B5DA6;">詳しく見る</a>`);
+          infoWindow.setContent(`<strong>${escapeHtml(item.name)}</strong>（行ってみたい店）<br><a href="#" onclick="window.__gotoListCard(${escapeHtml(JSON.stringify(item.id))});return false;" style="color:#2B5DA6;">詳しく見る</a>`);
           infoWindow.open(map, marker);
         }
       }
@@ -2479,7 +2396,7 @@
         map.panTo({lat:s.lat, lng:s.lng}); map.setZoom(16);
         const marker = markers[s.id];
         if(marker){
-          infoWindow.setContent(`<strong>${s.name}</strong><br>${s.area}／${s.genre}<br><a href="#" onclick="window.__gotoListCard('${s.id}');return false;" style="color:#B23A22;">詳しく見る</a>`);
+          infoWindow.setContent(`<strong>${escapeHtml(s.name)}</strong><br>${escapeHtml(s.area)}／${escapeHtml(s.genre)}<br><a href="#" onclick="window.__gotoListCard(${escapeHtml(JSON.stringify(s.id))});return false;" style="color:#B23A22;">詳しく見る</a>`);
           infoWindow.open(map, marker);
         }
       }

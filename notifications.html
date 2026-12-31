@@ -59,6 +59,8 @@
 
   <script type="module">
     import { db, auth, googleProvider } from "./firebase-init.js";
+    import { ensureUserDoc } from "./account.js";
+    import { escapeHtml, safeLink } from "./safe.js";
     import {
       collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, where, orderBy, limit
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -67,19 +69,6 @@
     let currentUser = null;
     let allNotifs = [];
     let filterMode = "all"; // 'all' | 'unread'
-
-    function generateShareId(){
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let id = ""; for(let i=0;i<6;i++) id += chars[Math.floor(Math.random()*chars.length)];
-      return id;
-    }
-    async function ensureUserDoc(user){
-      const ref = doc(db, "users", user.uid);
-      const snap = await getDoc(ref).catch(()=>null);
-      if(!snap || !snap.exists()){
-        await setDoc(ref, { email:user.email, displayName:user.displayName||"名無しさん", role:"member", shareId: generateShareId(), createdAt:new Date().toISOString() });
-      }
-    }
 
     document.getElementById("btn-login").addEventListener("click", ()=> signInWithPopup(auth, googleProvider));
 
@@ -128,8 +117,8 @@
         row.innerHTML = `
           <span class="text-xl shrink-0">${TYPE_ICON[n.type] || "🔔"}</span>
           <div class="min-w-0 flex-1 cursor-pointer" data-role="body">
-            <p class="font-bold text-sm">${n.read ? "" : '<span class="text-[var(--shu)]">●</span> '}${n.title}</p>
-            ${n.body ? `<p class="text-xs text-[var(--ink)]/70 mt-1">${n.body}</p>` : ""}
+            <p class="font-bold text-sm">${n.read ? "" : '<span class="text-[var(--shu)]">●</span> '}${escapeHtml(n.title)}</p>
+            ${n.body ? `<p class="text-xs text-[var(--ink)]/70 mt-1">${escapeHtml(n.body)}</p>` : ""}
             <p class="text-[10px] text-[var(--ink)]/40 mt-1">${when}</p>
           </div>
           <button type="button" data-role="delete" class="shrink-0 text-[var(--ink)]/30 hover:text-[var(--shu)] px-1 text-sm" title="この通知を削除">🗑</button>
@@ -139,7 +128,7 @@
             await updateDoc(doc(db,"notifications",n.id), { read: true });
             n.read = true;
           }
-          if(n.link) window.location.href = n.link;
+          if(safeLink(n.link)) window.location.href = safeLink(n.link);
           else render();
         });
         row.querySelector('[data-role="delete"]').addEventListener("click", async (e)=>{

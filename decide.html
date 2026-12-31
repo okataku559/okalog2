@@ -290,7 +290,7 @@
       // 幹事パネルの選択肢も更新（今の一番人気をデフォルト選択）
       if(isOrganizer){
         const storeSel = document.getElementById("decide-store-select");
-        storeSel.innerHTML = proposal.candidateStores.map(s=> `<option value="${s.id}">${escapeHtml(s.name)}（${storeCounts[s.id]||0}票）</option>`).join("");
+        storeSel.innerHTML = proposal.candidateStores.map(s=> `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}（${storeCounts[s.id]||0}票）</option>`).join("");
         const dateSel = document.getElementById("decide-date-select");
         dateSel.innerHTML = proposal.candidateDates.map(d=> `<option value="${escapeHtml(d)}">${escapeHtml(d)}（${dateCounts[d]||0}票）</option>`).join("");
       }

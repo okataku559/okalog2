@@ -21,17 +21,38 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
-    // users：役割(role)を管理。本人は自分のdisplayNameだけ変更可能。
-    // roleの昇格（member→editor→owner）は、オーナーがFirebaseコンソールで直接書き換える運用。
+    // users：メールアドレスと役割(role)。読めるのは本人とオーナーだけ。
+    // 本人が変えられるのは displayName と shareId だけ。role はオーナーだけが変更できる（メンバー管理用）。
     match /users/{userId} {
-      allow read: if request.auth != null;
+      allow get: if request.auth != null && (request.auth.uid == userId || isOwner());
+      allow list: if isOwner();
       allow create: if request.auth != null && request.auth.uid == userId
-                     && request.resource.data.role == 'member';
-      // 本人は自分のdisplayName等だけ変更可（roleは変更不可）。オーナーは他人のroleも変更できる（メンバー管理用）
-      allow update: if request.auth != null && (
-                       (request.auth.uid == userId && request.resource.data.role == resource.data.role) ||
-                       isOwner()
+                     && request.resource.data.role == 'member'
+                     && request.resource.data.email == request.auth.token.email;
+      allow update: if isOwner() || (
+                       request.auth != null && request.auth.uid == userId &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'shareId'])
                      );
+    }
+
+    // shareIds：共有ID → uid・表示名。共有IDを知っている人が1件ずつ引けるだけで、一覧は取れない。
+    // メールアドレスは入れない。
+    match /shareIds/{shareId} {
+      allow get: if request.auth != null;
+      allow list: if isOwner();
+      allow create: if request.resource.data.keys().hasOnly(['uid', 'displayName']) && (
+                       isOwner() ||
+                       (request.auth != null && request.resource.data.uid == request.auth.uid &&
+                        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.shareId == shareId)
+                     );
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName']);
+    }
+
+    // settings/owners：オーナーへの通知の宛先（uid のみ）
+    match /settings/owners {
+      allow get: if request.auth != null;
+      allow create, update: if isOwner() && request.resource.data.keys().hasOnly(['uids']);
     }
 
     // reviews：ログインしていれば誰でも投稿可（本人になりすまし防止のためauthorUidを検証）。
@@ -50,8 +71,10 @@ service cloud.firestore {
     // のみ変更可能（他人が店名・メモ・リンク等を勝手に書き換えられないようにするための制限）。
     match /wishlist/{wishId} {
       allow read: if request.auth != null;
-      allow create: if request.auth != null && request.resource.data.addedBy == request.auth.uid;
-      allow update: if request.auth != null && (
+      // 共有先のメールアドレス（以前の sharedWith / sharedWithEmails）は保存させない。
+      allow create: if request.auth != null && request.resource.data.addedBy == request.auth.uid
+                     && !request.resource.data.keys().hasAny(['sharedWith', 'sharedWithEmails']);
+      allow update: if request.auth != null && !request.resource.data.keys().hasAny(['sharedWith', 'sharedWithEmails']) && (
         resource.data.addedBy == request.auth.uid ||
         isEditorOrOwner() ||
         request.resource.data.diff(resource.data).affectedKeys()
@@ -93,7 +116,7 @@ service cloud.firestore {
     // notifications：アプリ内通知。宛先本人だけが読み書き（既読化）できる。
     // 作成は「ログインしていれば誰でも他人宛てに作成可」（削除依頼・共有・感想・編集権限申請の通知に必要なため）。
     // ただし悪用防止のため、type はアプリが実際に使う8種類のみに制限し、
-    // link に外部URL（http/https）を指定できないようにしている（フィッシング対策）。
+    // link はおかログ内のページだけを指定できるようにしている（フィッシング・不正なスクリプト対策）。
     match /notifications/{id} {
       allow read, update, delete: if request.auth != null && resource.data.recipientUid == request.auth.uid;
       allow create: if request.auth != null &&
@@ -102,14 +125,15 @@ service cloud.firestore {
           'wishlist_shared', 'wishlist_comment',
           'role_approved', 'role_rejected', 'role_changed'
         ] &&
-        (request.resource.data.link == null || !request.resource.data.link.matches('^https?://.*'));
+        (request.resource.data.get('link', null) == null ||
+         request.resource.data.link.matches('^(index|mypage|notifications)[.]html([?#].*)?$'));
     }
 
     // roleRequests：編集権限の申請。本人とオーナーだけが読める。作成は本人のみ。
     match /roleRequests/{id} {
       allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
       allow read: if request.auth != null &&
-        (resource.data.uid == request.auth.uid || isEditorOrOwner());
+        (resource.data.uid == request.auth.uid || isOwner());
       allow update: if request.auth != null && isOwner();
     }
 
