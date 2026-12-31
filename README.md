@@ -159,14 +159,14 @@ Firebaseコンソールから手動で設定する必要があります。** こ
      {{requester_name}} さんが「{{store_name}}」の削除を依頼しました。
      日時：{{request_date}}
 
-     サイトで確認してください：https://okalog2.vercel.app
+     サイトで確認してください：https://okalog.app
      ```
    - 保存すると **Template ID**（`template_xxxxxxx`のような文字列）が発行されます
 4. 左上のアカウントアイコン →「General」→ **Public Key** をコピー
 5. 念のためのセキュリティ設定：「Account」→「Security」で
    「Allowed origins（許可するドメイン）」に
    ```
-   https://okalog2.vercel.app
+   https://okalog.app
    ```
    を追加しておくと、他のサイトからこの設定を勝手に使われるのを防げます
 6. 取得した3つの値（Public Key、Service ID、Template ID）を、
@@ -218,7 +218,7 @@ STEP 7で作った削除依頼通知は「あなた（オーナー）宛て」�
 
      感想：{{impression_text}}
 
-     サイトで確認してください：https://okalog2.vercel.app/wishlist.html
+     サイトで確認してください：https://okalog.app/wishlist.html
      ```
    - From Name：`おかログ通知`
    - From Email：「Use Default Email Address」にチェック
@@ -292,7 +292,7 @@ STEP 7・STEP 10と同じ要領で、**3つ目のテンプレート**を作成�
   ```
   {{sharer_name}} さんが「{{store_name}}」をあなたと共有しました。
 
-  サイトで確認してください：https://okalog2.vercel.app
+  サイトで確認してください：https://okalog.app
   ```
 
 作成後に発行される **Template ID** を、`firebase-init.js` の

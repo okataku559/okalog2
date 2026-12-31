@@ -5,7 +5,7 @@
 //
 // 本番/検証(staging)の自動切り替え：
 // アクセスしているURLのホスト名を見て、Firebase設定を自動的に切り替えます。
-//   - 本番URL（okalog2.vercel.app、独自ドメインなど）→ 本番Firebase（okalog2）
+//   - 本番URL（okalog.app など）→ 本番Firebase（okalog2）
 //   - ホスト名に "staging" を含む、または localhost / 127.0.0.1 → 検証Firebase（okalog2-staging）
 // ============================================================================
 
