@@ -69,7 +69,7 @@ $("check").onclick = async ()=>{
 $("backup").onclick = ()=>{
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
-  a.download = `okalog_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+  a.download = `okalog_backup_${new Date().toLocaleDateString('sv-SE')}.json`; a.click();
   $("run").disabled = false;
   log(summary(plan) + "\n\n控えのファイルを保存しました。メールアドレスが入っているので、人に渡さないでください。\nファイルがあることを確かめてから「3. 引っ越しを実行」を押してください。");
 };
