@@ -77,16 +77,16 @@ Phase 2で編集者・オーナーだけに絞り込みます。）
 
 ---
 
-## STEP 5. GitHub + Vercelで公開する
+## STEP 5. GitHub + Cloudflare Pagesで公開する
 
-すでにアカウントをお持ちとのことなので、手短にポイントだけ：
+本番は https://okalog.app です（Cloudflare Pages のプロジェクト名：okalog）。
 
-1. このフォルダの中身（`public`フォルダの中身一式）をGitHubの新しいリポジトリにpush
-2. Vercelでそのリポジトリを「Import」
-   - Root Directory（公開するフォルダ）は `public` を指定
-   - ビルドコマンドは不要（静的ファイルなのでそのまま公開されます）
-3. デプロイが終わると `https://xxxx.vercel.app` のようなURLが発行されます
-4. STEP2で後回しにしたMaps APIキーの「ウェブサイト制限」に、このURLを追加してください
+1. `main` にpushすると、Cloudflareが自動で本番に公開します
+   - ビルドコマンド：`sh build.sh`／出力フォルダ：`dist`
+   - `build.sh` に書いたファイルだけが公開されます（ページを増やすときは確認）
+2. ログインできるアドレスは、Firebaseコンソールの
+   Authentication → 設定 → 承認済みドメイン で管理します
+3. 旧アドレス（Vercel）は `vercel.json` で okalog.app へ転送しています
 
 これでスマホ・PCどちらからも検索・地図連動が動くはずです。
 

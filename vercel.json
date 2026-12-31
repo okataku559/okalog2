@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "okalog2.vercel.app" }],
+      "destination": "https://okalog.app/:path*",
+      "permanent": false
+    }
+  ]
+}
