@@ -38,7 +38,7 @@ const sub = s => `<article class="box" data-type="sub" data-id="${e(s.id)}">
   <p>食べたもの：${e(s.ate)}</p><p class="say">${e(s.text)}</p>
   ${safeUrl(s.site) ? `<p>公式サイト：<a href="${e(safeUrl(s.site))}" target="_blank" rel="noopener nofollow">${e(s.site)}</a></p>` : ""}
   ${s.same.length ? `<p class="msg">同じ名前の店があります。同じ店なら、その店の口コミとして載せてください。</p>${s.same.map(x=> `<p class="ops">${shopLink(x.id, x.name)}<span>${e(x.address)}</span><button type="button" data-act="merge" data-shop="${e(x.id)}">この店の口コミとして載せる</button></p>`).join("")}` : ""}
-  <details class="write"><summary>お店の情報を確かめて載せる</summary><div class="form">
+  <details class="write" open><summary>お店の情報を確かめて載せる</summary><div class="form">
     <label>店名<input data-k="name" value="${e(s.name)}"></label><label>都道府県<input data-k="prefecture" value="${e(s.pref)}"></label>
     <label>市区町村<input data-k="city" value="${e(s.guess.city)}"></label><label>エリア<input data-k="area" value="${e(s.guess.area)}" list="areas"></label>
     <label>住所<input data-k="address" value="${e(s.address.startsWith(s.pref) ? s.address : s.pref + s.address)}"></label>
