@@ -53,7 +53,7 @@ const lost = u => page(u, {title: 'ページが見つかりません', desc: '',
 const move = (u, path) => new Response(null, {status: 301, headers: {location: u.origin + path}});
 
 const all = async (env, q, ...a) => (await env.DB.prepare(q).bind(...a).all()).results;
-const ROW = 'id,name,genre,pref,city,area,address,lat,lng,budget,taste,own,updated';
+const ROW = 'id,name,genre,pref,city,area,address,lat,lng,budget,taste,own,memo,updated';
 const cut = (t, n) => { const c = [...t.replace(/\s+/g, ' ').trim()]; return c.length > n ? c.slice(0, n - 1).join('') + '…' : c.join(''); };
 const day = t => { const d = new Date(t); return isNaN(d) ? '' : new Intl.DateTimeFormat('ja-JP', {dateStyle: 'long', timeZone: 'Asia/Tokyo'}).format(d); };
 export const km = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
@@ -61,7 +61,7 @@ export const km = (a, b) => { const r = Math.PI / 180, x = Math.sin((b.lat - a.l
 const addr = s => s.address.replace(/^日本[、,]\s*/, '').replace(/^〒?\s*\d{3}-?\d{4}\s+/, '');
 const stars = n => h`<span class="stars" role="img" aria-label="5点中${n}点">${'★'.repeat(n)}${'☆'.repeat(5 - n)}</span>`;
 
-const card = (s, note) => h`<li><a href="${shopPath(s.id)}"><b>${s.name}</b><span>${[s.genre, s.budget, note || addr(s)].filter(Boolean).join('　')}</span>${s.own && h`<q>${cut(s.own, 60)}</q>`}</a></li>`;
+const card = (s, note) => h`<li><a href="${shopPath(s.id)}"><b>${s.name}</b><span>${[s.genre, s.budget, note || addr(s)].filter(Boolean).join('　')}</span>${(s.own || s.memo) && h`<q>${cut(s.own || s.memo, 60)}</q>`}</a></li>`;
 
 // ---------- 店 ----------
 async function shop(u, env, id) {
@@ -88,7 +88,8 @@ async function shop(u, env, id) {
 <h1>${s.name}</h1>
 <p class="sub">${where}</p>
 <div class="acts"><button type="button" class="btn line" id="fav" aria-pressed="false">お気に入りに入れる</button><button type="button" class="btn line" id="went" aria-pressed="false">行った店に記録する</button></div>
-<section class="own"><h2>おかログの感想</h2>${s.own ? h`<p class="say">${s.own}</p>` : h`<p class="wait">感想は準備中です。</p>`}</section>
+${s.own && h`<section class="own"><h2>おかログの感想</h2><p class="say">${s.own}</p></section>`}
+${s.memo && h`<section class="own"><h2>メモ</h2><p class="say">${s.memo}</p></section>`}
 <section><h2>お店の情報</h2><dl class="facts">${facts.map(([k, v]) => h`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
 <p class="note">${s.updated && day(s.updated) && `最終更新：${day(s.updated)}。`}営業時間や価格は変わることがあります。行く前にお店へご確認ください。</p>
 ${s.lat != null && s.lng != null && h`<div id="map" class="map"><button type="button" class="btn" id="map-open">地図を見る</button></div>`}

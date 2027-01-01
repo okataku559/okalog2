@@ -23,7 +23,7 @@ p{margin:.5rem 0}
 .crumbs a{display:inline-flex;align-items:center;min-height:44px}
 .acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
 .own{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:1.25rem}
-.own .say{font-size:1.0625rem;line-height:2;margin:0;max-width:40em}.own .wait{margin:0;color:var(--soft)}
+.own .say{font-size:1.0625rem;line-height:2;margin:0;max-width:40em}.own+.own{margin-top:1rem}
 .facts{margin:0;border-top:1px solid var(--line)}
 .facts div{display:grid;grid-template-columns:8.5em 1fr;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
 .facts dt{color:var(--soft);font-size:.875rem}.facts dd{margin:0}.facts a,.note a{display:inline-flex;align-items:center;min-height:44px}.facts a{margin:-.5rem 0}
