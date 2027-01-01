@@ -4,9 +4,9 @@ import {SITE, isMain, isListed, enough, cached, Bad} from './common.js';
 import {slug, unslug, areaPath, genrePath, shopPath} from './slug.js';
 import {safeUrl} from '../safe.js';
 
-const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://www.googletagmanager.com",
+const CSP = ["default-src 'self'", "script-src 'self' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://apis.google.com https://www.googletagmanager.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob: https:", "worker-src blob:",
-  "connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com https://*.google-analytics.com https://www.googletagmanager.com",
+  "connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com https://*.google-analytics.com https://www.googletagmanager.com https://cloudflareinsights.com",
   "frame-src https://*.firebaseapp.com https://*.google.com", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
 
 function page(u, {title, desc, path, index, crumbs, data = [], body, script, status = 200}) {
