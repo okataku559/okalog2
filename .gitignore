@@ -5,3 +5,10 @@
 node_modules/
 
 dist/
+
+# お店のデータ・移行用のSQL（公開しない）
+tools/out/
+*.sql
+!schema.sql
+data.json
+*.xlsx

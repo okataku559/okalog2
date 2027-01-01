@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://okalog.app/sitemap.xml
