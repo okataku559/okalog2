@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="parts.css">
 <style>
   :root{
     --ink:#1F2421; --paper:#FBF7EE; --paper-dim:#F1EBDC;
@@ -47,6 +48,10 @@
   .wl-tab[data-active="true"]{ background:var(--wish); color:#fff; border-color:var(--wish); }
   #view-list-btn, #view-map-btn{ border-color:var(--line); color:var(--ink); background:#fff; }
   #view-list-btn[data-active="true"], #view-map-btn[data-active="true"]{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  /* 指で押しやすい大きさ */
+  #auth-area button, #auth-area a, header a, header button, .mode-tab, #official-controls select, #official-controls input[type=text], #official-controls button, #official-controls label,
+  #wishlist-filter-details select, #wishlist-filter-details button, #wishlist-filter-details label, .store-card button, .store-card a:not(h3 a){ min-height:44px; display:inline-flex; align-items:center; }
+  .hidden{ display:none !important; }
   dialog::backdrop{ background:rgba(31,36,33,.5); }
   dialog{ border:none; border-radius:.75rem; padding:0; }
   ::-webkit-scrollbar{ width:8px; } ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
@@ -64,7 +69,7 @@
   <!-- ヘッダー -->
   <header class="bg-[var(--ink)] text-[var(--paper)]">
     <div class="max-w-7xl mx-auto px-4 py-1 flex items-center justify-end gap-3 text-[11px] md:text-xs border-b border-white/10">
-      <div id="auth-area" class="flex items-center gap-2"></div>
+      <div id="auth-area" class="flex flex-wrap justify-end items-center gap-x-3 whitespace-nowrap"></div>
     </div>
     <div class="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3 flex-wrap">
       <div class="flex items-center gap-3">
@@ -75,6 +80,7 @@
         <button id="btn-share-app" class="flex items-center gap-1 bg-[var(--wish)]/20 border border-[var(--wish)] text-[var(--paper)] rounded-full px-3 py-1 hover:bg-[var(--wish)]/30 transition-colors">
           <span aria-hidden="true">🔗</span> 紹介
         </button>
+        <a href="/post" class="flex items-center gap-1 bg-[var(--shu)] border border-[var(--shu)] text-white rounded-full px-3 py-1 hover:bg-[var(--shu-dark)] transition-colors">店を登録する</a>
         <a href="guide.html" class="flex items-center gap-1 bg-[var(--kin)]/20 border border-[var(--kin)] text-[var(--paper)] rounded-full px-3 py-1 hover:bg-[var(--kin)]/30 transition-colors">
           <span aria-hidden="true">📖</span> 使い方
         </a>
@@ -174,7 +180,8 @@
               <select id="sf-hours-end2" class="border border-[var(--line)] rounded px-1 py-1 text-xs"></select>
             </div>
           </div>
-          <label class="block text-xs font-bold">おすすめポイント <span class="text-[var(--ink)]/40 font-normal">任意</span>（オーナー・編集者のコメント）<textarea id="sf-features" class="w-full border border-[var(--line)] rounded px-2 py-1 text-sm" rows="2"></textarea></label>
+          <label class="block text-xs font-bold">自分の言葉の感想 <span class="text-[var(--ink)]/40 font-normal">任意</span>（何を食べて、どうだったか。80文字以上で、お店のページが検索に出るようになります）<textarea id="sf-own" class="w-full border border-[var(--line)] rounded px-2 py-1 text-sm" rows="4" maxlength="4000"></textarea></label>
+          <label class="block text-xs font-bold">メモ <span class="text-[var(--ink)]/40 font-normal">任意</span>（一覧にだけ出ます。お店のページには出ません）<textarea id="sf-memo" class="w-full border border-[var(--line)] rounded px-2 py-1 text-sm" rows="2" maxlength="4000"></textarea></label>
           <div>
             <p class="text-xs font-bold mb-1">参考リンク <span class="text-[var(--ink)]/40 font-normal">任意</span>（食べログ・ホットペッパー・Instagramなど、複数登録できます）</p>
             <div id="sf-links" class="space-y-1"></div>
@@ -221,8 +228,11 @@
             <option value="5">5km</option>
             <option value="10">10km</option>
           </select>
-          <label id="f-favorites-row" class="hidden items-center gap-1 text-xs bg-white border border-[var(--shu)] text-[var(--shu)] rounded-full px-3 py-1.5 shrink-0">
+          <label id="f-favorites-row" class="flex items-center gap-1 text-xs bg-white border border-[var(--shu)] text-[var(--shu)] rounded-full px-3 py-1.5 shrink-0">
             <input type="checkbox" id="f-favorites-only"> ❤ お気に入りのみ
+          </label>
+          <label class="flex items-center gap-1 text-xs bg-white border border-[var(--kin)] text-[var(--kin)] rounded-full px-3 py-1.5 shrink-0">
+            <input type="checkbox" id="f-visited-only"> 行った店のみ
           </label>
           <label class="flex items-center gap-1 text-xs bg-white border border-green-600 text-green-700 rounded-full px-3 py-1.5 shrink-0">
             <input type="checkbox" id="f-open-now"> 🟢 営業中のみ
@@ -443,7 +453,8 @@
   <!-- メイン（地図が上・リストが下の縦並びレイアウト） -->
   <main class="flex-1 max-w-4xl w-full mx-auto flex flex-col gap-3 px-4 py-4">
     <section id="map-pane">
-      <div id="map" class="w-full h-[280px] md:h-[420px] rounded-xl border border-[var(--line)] bg-[var(--paper-dim)]"></div>
+      <div id="map-closed" class="flex justify-center py-3 rounded-xl border border-[var(--line)] bg-[var(--paper-dim)]"><button type="button" id="btn-map" class="btn">地図を見る</button></div>
+      <div id="map" class="hidden w-full h-[280px] md:h-[420px] rounded-xl border border-[var(--line)] bg-[var(--paper-dim)]"></div>
     </section>
     <section id="list-pane">
       <p id="result-count" class="text-xs text-[var(--ink)]/60 mb-2 px-1"></p>
@@ -452,9 +463,13 @@
     </section>
   </main>
 
-  <footer class="text-center text-xs text-[var(--ink)]/40 py-6 space-x-3">
-    <a href="guide.html" class="underline underline-offset-2">使い方ガイド</a>
-    <a href="privacy.html" class="underline underline-offset-2">プライバシーポリシー</a>
+  <footer class="text-center text-xs text-[var(--ink)]/70 py-4 px-4">
+    <a href="/area" class="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2">エリアとジャンルから探す</a>
+    <a href="/post" class="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2">店を登録する</a>
+    <a href="/guide" class="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2">使い方</a>
+    <a href="/contact" class="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2">お問い合わせ</a>
+    <a href="/terms" class="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2">利用規約</a>
+    <a href="/privacy" class="inline-flex items-center min-h-[44px] px-2 underline underline-offset-2">プライバシーポリシー</a>
   </footer>
 
   <script type="module">
@@ -464,10 +479,11 @@
       query, where, orderBy, limit, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { GENRES, SCENES, REGIONS, BUDGET_RANGES, WEEKDAYS } from "./constants.js";
-    import {
-      GOOGLE_MAPS_API_KEY
-    } from "./firebase-init.js";
+    import { GENRES, SCENES, REGIONS, BUDGET_RANGES, WEEKDAYS, areaOf } from "./constants.js";
+    import { api } from "./api.js";
+    import { loadMaps, loadPlaces, geocode } from "./maps.js";
+    import { mountReviews } from "./reviews.js";
+    import { localFavorites, localVisited, setLocalFavorite, setLocalVisited } from "./local.js";
     import { ensureUserDoc, saveDisplayName, findByShareId, getOwnerUids as fetchOwnerUids } from "./account.js";
     import { escapeHtml, safeUrl, safeLink } from "./safe.js";
 
@@ -494,6 +510,8 @@
     let currentRole = "anonymous"; // 'anonymous' | 'member' | 'editor' | 'owner'
     let currentNickname = "";
     let currentShareId = "";
+    // お店・口コミの登録や編集（/api/）。本人の確認にログインのトークンを付ける
+    const post = async (path, body)=> api(path, { body, token: await currentUser.getIdToken() });
 
     async function changeNickname(){
       const next = prompt("表示名（口コミ・行ってみたい店リストに表示される名前）を入力してください", currentNickname || "");
@@ -541,9 +559,13 @@
         box.innerHTML = `
           <a href="mypage.html" class="underline underline-offset-2">マイページ</a>
           <span class="opacity-80">${escapeHtml(currentNickname)}さん（${roleLabel(currentRole)}）</span>
+          ${currentRole === "owner" ? `<a href="/admin" id="link-admin" class="underline underline-offset-2">承認画面</a>` : ""}
           ${currentRole === "member" ? `<button id="btn-request-editor" class="underline underline-offset-2">編集権限を申請</button>` : ""}
           <button id="btn-nickname" class="underline underline-offset-2">表示名を変更</button>
           <button id="btn-logout" class="underline underline-offset-2">ログアウト</button>`;
+        if(currentRole === "owner") currentUser.getIdToken().then(token=> api("admin/count", { token })).then(({ n })=>{
+          const link = document.getElementById("link-admin"); if(link && n) link.textContent = `承認画面（${n}件）`;
+        }).catch(e=> console.error("承認待ちの件数を読めませんでした", e));
         document.getElementById("btn-nickname").addEventListener("click", changeNickname);
         document.getElementById("btn-logout").addEventListener("click", ()=> signOut(auth));
         document.getElementById("btn-request-editor")?.addEventListener("click", openEditorRequestDialog);
@@ -558,8 +580,6 @@
         document.getElementById("wl-f-missing-hours-row").classList.toggle("flex", currentRole === "owner");
                 document.getElementById("f-duplicate-row").classList.toggle("hidden", currentRole !== "owner");
         document.getElementById("f-duplicate-row").classList.toggle("flex", currentRole === "owner");
-        document.getElementById("f-favorites-row").classList.remove("hidden");
-        document.getElementById("f-favorites-row").classList.add("flex");
         document.getElementById("propose-banner-official").classList.remove("hidden");
         document.getElementById("propose-banner-official").classList.add("flex");
       }else{
@@ -571,7 +591,6 @@
         document.getElementById("f-missing-hours-row").classList.add("hidden");
         document.getElementById("wl-f-missing-hours-row").classList.add("hidden");
                 document.getElementById("f-duplicate-row").classList.add("hidden");
-        document.getElementById("f-favorites-row").classList.add("hidden");
         document.getElementById("propose-banner-official").classList.add("hidden");
       }
       renderWishlistAuthState();
@@ -590,10 +609,11 @@
         await loadContactsAndGroups(); // 口コミ等の表示名解決にも使うため、タブに関わらず読み込む
         setupNotifications(user.uid);
       }else{
-        currentRole = "anonymous"; currentNickname = ""; currentShareId = ""; myVisitedIds = new Set();
-        myContacts = []; myGroups = []; myFavorites = new Set();
+        currentRole = "anonymous"; currentNickname = ""; currentShareId = "";
+        myContacts = []; myGroups = []; loadMyVisited(); loadMyFavorites();
         teardownNotifications();
       }
+      await loadDeleteFlags();
       renderAuthArea();
       if(viewMode === "official") applyFilters();
       else if(currentUser){ loadWishlist(); }
@@ -673,8 +693,8 @@
     // ---------------------------------------------------------------
     // 検索・絞り込み状態（実際に行って良かった店：すべてプルダウンの単一選択。変更したら即反映）
     // ---------------------------------------------------------------
-    const state = { pref:"", area:"", genre:"", scene:"", keyword:"", missingLocation:false, missingData:false, missingHours:false, duplicateOnly:false, favoritesOnly:false, openNowOnly:false, nearMeOnly:false,nearMeRadiusKm:3 };
-    let allStores = []; let markers = {}; let map, infoWindow, geocoder;
+    const state = { pref:"", area:"", genre:"", scene:"", keyword:"", missingLocation:false, missingData:false, missingHours:false, duplicateOnly:false, favoritesOnly:false, visitedOnly:false, openNowOnly:false, nearMeOnly:false,nearMeRadiusKm:3 };
+    let allStores = []; let markers = {}; let map, infoWindow;
     let myVisitedIds = new Set(); // 自分が「実際に行った」と記録した restaurants の id
     // ---------------------------------------------------------------
     // 現在地（ホットペッパー風の「近くの店」機能）
@@ -716,7 +736,7 @@
     }
 
     async function loadMyVisited(){
-      if(!currentUser){ myVisitedIds = new Set(); return; }
+      if(!currentUser){ myVisitedIds = new Set(localVisited().map(x=> x.id)); return; }
       try{
         const snap = await getDocs(query(collection(db,"visited"), where("uid","==",currentUser.uid)));
         myVisitedIds = new Set(snap.docs.map(d=> d.data().restaurantId));
@@ -729,7 +749,7 @@
     // ---------------------------------------------------------------
     let myFavorites = new Set(); // "official:id" / "wishlist:id"
     async function loadMyFavorites(){
-      if(!currentUser){ myFavorites = new Set(); return; }
+      if(!currentUser){ myFavorites = new Set(localFavorites().map(id=> `official:${id}`)); return; }
       try{
         const snap = await getDocs(query(collection(db,"favorites"), where("uid","==",currentUser.uid)));
         myFavorites = new Set(snap.docs.map(d=> `${d.data().targetType}:${d.data().targetId}`));
@@ -738,8 +758,11 @@
       }
     }
     async function toggleFavorite(targetType, targetId){
-      if(!currentUser) return;
       const key = `${targetType}:${targetId}`;
+      if(!currentUser){ // ログインしていないときは、この端末の中に保存する
+        if(!setLocalFavorite(targetId, !myFavorites.has(key))){ alert("この端末では保存できませんでした。"); return; }
+        await loadMyFavorites(); applyFilters(); return;
+      }
       const docId = `${currentUser.uid}_${targetType}_${targetId}`;
       if(myFavorites.has(key)){
         await deleteDoc(doc(db,"favorites",docId));
@@ -752,8 +775,12 @@
       }
       if(viewMode === "official") applyFilters(); else applyWishlistFilter();
     }
+    async function setVisitedHere(s, on){
+      if(!setLocalVisited(s, on)){ alert("この端末では保存できませんでした。"); return; }
+      await loadMyVisited(); applyFilters();
+    }
     async function markVisited(s){
-      if(!currentUser) return;
+      if(!currentUser) return setVisitedHere(s, true);
       try{
         await setDoc(doc(db,"visited", `${currentUser.uid}_${s.id}`), {
           uid: currentUser.uid, restaurantId: s.id, storeName: s.name, area: s.area, genre: s.genre,
@@ -767,7 +794,7 @@
       }
     }
     async function unmarkVisited(s){
-      if(!currentUser) return;
+      if(!currentUser) return setVisitedHere(s, false);
       try{
         await deleteDoc(doc(db,"visited", `${currentUser.uid}_${s.id}`));
         myVisitedIds.delete(s.id);
@@ -853,6 +880,7 @@
     document.getElementById("f-missing-data").addEventListener("change", e=>{ state.missingData = e.target.checked; applyFilters(); });
     document.getElementById("f-missing-hours").addEventListener("change", e=>{ state.missingHours = e.target.checked; applyFilters(); });
     document.getElementById("f-favorites-only").addEventListener("change", e=>{ state.favoritesOnly = e.target.checked; applyFilters(); });
+    document.getElementById("f-visited-only").addEventListener("change", e=>{ state.visitedOnly = e.target.checked; applyFilters(); });
     document.getElementById("f-open-now").addEventListener("change", e=>{ state.openNowOnly = e.target.checked; applyFilters(); });
     document.getElementById("f-near-me").addEventListener("click", ()=>{
       if(!userLocation){ requestUserLocation(); return; }
@@ -897,8 +925,9 @@
         if(state.missingHours && (s.businessHours && (s.businessHours.start1 || s.businessHours.start2))) return false;
                 if(state.duplicateOnly && !findDuplicateCandidate(s)) return false;
         if(state.favoritesOnly && !myFavorites.has(`official:${s.id}`)) return false;
+        if(state.visitedOnly && !myVisitedIds.has(s.id)) return false;
         if(state.openNowOnly && !isOpenNow(s)) return false;
-        if(kw && !(`${s.name} ${s.features||""}`).toLowerCase().includes(kw)) return false;
+        if(kw && !(`${s.name} ${s.own} ${s.memo}`).toLowerCase().includes(kw)) return false;
         if(nearActive){
           if(!(s.lat && s.lng)) return false;
           s._distanceKm = haversineKm(userLocation.lat, userLocation.lng, s.lat, s.lng);
@@ -927,7 +956,7 @@
       const isOwner = currentRole === "owner";
 
       items.forEach((s, i)=>{
-        const isRequester = currentUser && s.deleteRequestedBy === currentUser.uid;
+        const isRequester = s.deleteRequestedByMe;
         let deleteBadge = "";
         if(s.deleteRequested && isOwner){
           deleteBadge = ' <span class="text-[10px] text-white bg-[var(--shu)] rounded-full px-2 py-0.5 align-middle">削除依頼あり</span>';
@@ -948,16 +977,16 @@
         card.innerHTML = `
           <div class="flex items-start gap-3 cursor-pointer" data-role="focus">
             <div class="flex-1 min-w-0">
-              <h3 class="font-bold text-base truncate">${escapeHtml(s.name)}${trendingBadge}${openNowBadge}${deleteBadge}${!hasLocation ? ' <span class="text-[10px] text-white bg-[var(--shu)] rounded-full px-2 py-0.5 align-middle">⚠ 地図位置未設定</span>' : ''}${hasMissingData && isOwner ? ` <span class="text-[10px] text-white bg-[var(--kin)] rounded-full px-2 py-0.5 align-middle">⚠ データ不備（${missingFields.join("・")}未設定）</span>` : ''}${dupCandidate ? ` <span class="text-[10px] text-white bg-[var(--kin)] rounded-full px-2 py-0.5 align-middle">⚠ 重複候補あり（${escapeHtml(dupCandidate.name)}と近い）</span>` : ''}</h3>
+              <h3 class="font-bold text-base truncate"><a href="/shop/${encodeURIComponent(s.id)}" class="hover:underline underline-offset-2">${escapeHtml(s.name)}</a>${trendingBadge}${openNowBadge}${deleteBadge}${!hasLocation ? ' <span class="text-[10px] text-white bg-[var(--shu)] rounded-full px-2 py-0.5 align-middle">⚠ 地図位置未設定</span>' : ''}${hasMissingData && isOwner ? ` <span class="text-[10px] text-white bg-[var(--kin)] rounded-full px-2 py-0.5 align-middle">⚠ データ不備（${missingFields.join("・")}未設定）</span>` : ''}${dupCandidate ? ` <span class="text-[10px] text-white bg-[var(--kin)] rounded-full px-2 py-0.5 align-middle">⚠ 重複候補あり（${escapeHtml(dupCandidate.name)}と近い）</span>` : ''}</h3>
               <p class="text-xs text-[var(--ink)]/60">${escapeHtml(s.area) || "エリア未設定"} ／ ${escapeHtml(s.genre) || "ジャンル未設定"}${(userLocation && s.lat && s.lng) ? ` ／ <span class="text-[var(--wish)]">${formatDistance(haversineKm(userLocation.lat, userLocation.lng, s.lat, s.lng))}</span>` : ""}</p>
-              <p class="text-[var(--kin)] text-sm">${starString(s.taste||0)}</p>
+              ${s.taste ? `<p class="text-[var(--kin)] text-sm">${starString(s.taste)}</p>` : ""}
               <div class="flex flex-wrap gap-1 mt-1">${(s.scenes||[]).map(sc=>`<span class="text-[10px] bg-[var(--paper-dim)] text-[var(--ink)]/70 rounded-full px-2 py-0.5">${escapeHtml(sc)}</span>`).join("")}</div>
             </div>
-            ${currentUser ? `<button data-role="favorite" aria-label="お気に入り" class="shrink-0 text-xl leading-none">${myFavorites.has(`official:${s.id}`) ? "❤️" : "🤍"}</button>` : ""}
+            <button data-role="favorite" aria-label="お気に入り" aria-pressed="${myFavorites.has(`official:${s.id}`)}" class="shrink-0 text-xl leading-none w-11 h-11 -mt-2 -mr-2">${myFavorites.has(`official:${s.id}`) ? "❤️" : "🤍"}</button>
           </div>
           ${s.budget ? `<p class="text-xs text-[var(--ink)]/60 mt-1">予算目安：${escapeHtml(s.budget)}</p>` : ""}
           ${(formatBusinessHours(s.businessHours) || formatClosedDays(s.closedDays)) ? `<p class="text-xs text-[var(--ink)]/60 mt-1">営業時間：${[formatBusinessHours(s.businessHours), formatClosedDays(s.closedDays)].filter(Boolean).map(escapeHtml).join("　")}</p>` : ""}
-          ${s.features ? `<p class="text-xs mt-2 bg-[var(--paper-dim)] rounded p-2"><span class="font-bold">おすすめポイント：</span>${escapeHtml(s.features)}</p>` : ""}
+          ${(s.own || s.memo) ? `<p class="text-xs mt-2 bg-[var(--paper-dim)] rounded p-2 whitespace-pre-line"><span class="font-bold">${s.own ? "感想：" : "メモ："}</span>${escapeHtml(s.own || s.memo)}</p>` : ""}
           <p class="text-xs text-[var(--ink)]/60 mt-2">${escapeHtml(s.address)}</p>
           <div class="flex flex-wrap gap-3 mt-1 text-xs items-center">
             ${hasLocation
@@ -969,11 +998,12 @@
           </div>
           ${renderLinkPills(normalizeLinks(s, "url", "外部リンク"), "--shu")}
           <div class="flex flex-wrap gap-2 mt-2 text-xs items-center">
-            <button data-role="toggle-review" class="underline underline-offset-2 text-[var(--ink)]/70">口コミを見る・書く</button>
+            <a href="/shop/${encodeURIComponent(s.id)}" class="inline-flex items-center min-h-[44px] font-bold underline underline-offset-2 text-[var(--shu)]">お店のページ</a>
+            <button data-role="toggle-review" class="min-h-[44px] underline underline-offset-2 text-[var(--ink)]/70">口コミを見る・書く</button>
             <button data-role="share" class="underline underline-offset-2 text-[var(--wish)]">🔗 共有する</button>
-            ${currentUser ? (myVisitedIds.has(s.id)
+            ${myVisitedIds.has(s.id)
               ? `<span class="text-[10px] bg-[var(--kin)] text-white rounded-full px-2 py-0.5">✓ 行った店として記録済み</span><button data-role="unmark-visited" class="underline underline-offset-2 text-[var(--ink)]/50">取り消す</button>`
-              : `<button data-role="mark-visited" class="underline underline-offset-2 text-[var(--kin)]">✓ 実際に行った</button>`) : ""}
+              : `<button data-role="mark-visited" class="underline underline-offset-2 text-[var(--kin)]">✓ 実際に行った</button>`}
             ${canEdit ? `<button data-role="edit" class="underline underline-offset-2 text-[var(--ink)]/70">編集</button>` : ""}
             ${canEdit && !isOwner && !s.deleteRequested ? `<button data-role="request-delete" class="underline underline-offset-2 text-[var(--shu)]">削除依頼</button>` : ""}
             ${isOwner ? `<button data-role="delete" class="underline underline-offset-2 text-[var(--shu)]">削除</button>` : ""}
@@ -981,7 +1011,7 @@
           </div>
           <div data-role="review-box" class="hidden mt-2 pt-2 border-t border-[var(--line)] space-y-2"></div>
         `;
-        card.querySelector('[data-role="focus"]').addEventListener("click", ()=> focusStore(s));
+        card.querySelector('[data-role="focus"]').addEventListener("click", (e)=>{ if(!e.target.closest("a")) focusStore(s); });
         card.querySelector('[data-role="toggle-review"]').addEventListener("click", ()=> toggleReviewBox(card, s));
         card.querySelector('[data-role="share"]').addEventListener("click", (e)=>{ e.stopPropagation(); shareStoreCard(s.name, s.id, "official"); });
         card.querySelector('[data-role="favorite"]')?.addEventListener("click", (e)=>{ e.stopPropagation(); toggleFavorite("official", s.id); });
@@ -990,8 +1020,8 @@
           const btn = e.target; btn.disabled = true; btn.textContent = "再取得中…";
           const geo = await geocodeAddress(s.address || "");
           if(geo){
-            await updateDoc(doc(db,"restaurants",s.id), { lat: geo.lat, lng: geo.lng });
-            await loadStoresAndRefresh();
+            try{ await post("shops/locate", { id: s.id, lat: geo.lat, lng: geo.lng }); await loadStoresAndRefresh(); }
+            catch(err){ alert(err.message); btn.disabled = false; btn.textContent = "📍位置情報を再取得"; }
           }else{
             alert("今回も位置情報を取得できませんでした。住所の表記（番地・建物名の有無など）を見直して編集し直すと成功する場合があります。");
             btn.disabled = false; btn.textContent = "📍位置情報を再取得";
@@ -1009,113 +1039,31 @@
 
     async function toggleReviewBox(card, store){
       const box = card.querySelector('[data-role="review-box"]');
-      const willOpen = box.classList.contains("hidden");
       box.classList.toggle("hidden");
-      if(willOpen && !box.dataset.loaded){
-        box.dataset.loaded = "1";
-        box.innerHTML = `<p class="text-xs text-[var(--ink)]/50">読み込み中…</p>`;
-        const snap = await getDocs(query(collection(db,"reviews"), where("restaurantId","==",store.id)));
-        const reviews = snap.docs.map(d=>d.data()).sort((a,b)=> (b.createdAt||"").localeCompare(a.createdAt||""));
-        box.innerHTML = "";
-        if(reviews.length === 0){
-          box.innerHTML = `<p class="text-xs text-[var(--ink)]/50">まだ口コミがありません。</p>`;
-        }else{
-          reviews.forEach(r=>{
-            const displayName = contactName(r.authorUid) || r.nickname || "名無しさん";
-            const p = document.createElement("p");
-            p.className = "text-xs";
-            const ratingStr = r.rating ? `<span class="text-[var(--kin)]">${starString(r.rating)}</span> ` : "";
-            p.innerHTML = `<span class="font-bold">${escapeHtml(displayName)}</span>：${ratingStr}${escapeHtml(r.text)}`;
-            box.appendChild(p);
-          });
-        }
-        const formWrap = document.createElement("div");
-        if(currentUser){
-          formWrap.className = "flex flex-col gap-2 pt-1";
-          formWrap.innerHTML = `
-            <div class="flex items-center gap-2 text-xs">
-              <span class="text-[var(--ink)]/60">評価（任意）：</span>
-              <select data-role="review-rating" class="border border-[var(--line)] rounded px-2 py-1 text-xs">
-                <option value="">評価しない</option>
-                <option value="1">★☆☆☆☆（1）</option>
-                <option value="2">★★☆☆☆（2）</option>
-                <option value="3">★★★☆☆（3）</option>
-                <option value="4">★★★★☆（4）</option>
-                <option value="5">★★★★★（5）</option>
-              </select>
-            </div>
-            <div class="flex gap-2">
-              <input type="text" placeholder="口コミを書く（テキストのみ）" class="flex-1 border border-[var(--line)] rounded px-2 py-1 text-xs" data-role="review-input">
-              <button class="btn-primary text-xs rounded-full px-3" data-role="review-submit">投稿</button>
-            </div>`;
-          box.appendChild(formWrap);
-          formWrap.querySelector('[data-role="review-submit"]').addEventListener("click", async ()=>{
-            const input = formWrap.querySelector('[data-role="review-input"]');
-            const ratingSelect = formWrap.querySelector('[data-role="review-rating"]');
-            const text = input.value.trim();
-            if(!text) return;
-            const rating = ratingSelect.value ? Number(ratingSelect.value) : null;
-            await addDoc(collection(db,"reviews"), {
-              restaurantId: store.id, authorUid: currentUser.uid, nickname: currentNickname,
-              text, rating, createdAt: new Date().toISOString(),
-            });
-            if(rating) await checkLowRatingAlert(store);
-            input.value = ""; box.dataset.loaded = ""; toggleReviewBox(card, store); toggleReviewBox(card, store);
-          });
-        }else{
-          formWrap.className = "text-xs text-[var(--ink)]/50";
-          formWrap.textContent = "口コミを書くにはログインが必要です。";
-          box.appendChild(formWrap);
-        }
-      }
+      if(box.classList.contains("hidden") || box.dataset.loaded) return;
+      box.dataset.loaded = "1";
+      box.innerHTML = `<p class="text-xs text-[var(--ink)]/50">読み込み中…</p>`;
+      try{ await mountReviews(box, store.id, currentUser ? { token: ()=> currentUser.getIdToken(), nickname: currentNickname } : null); }
+      catch(e){ box.dataset.loaded = ""; box.innerHTML = `<p class="text-xs text-[var(--shu)]">${escapeHtml(e.message)}</p>`; }
     }
 
-    // 低評価が続いた店をオーナーに知らせる（毎回通知しないよう、しきい値を跨いだ時だけ通知する）
-    // ※ restaurants への書き込みは編集者以上限定のため、フラグは別コレクション（誰でも書ける）で管理する
-    const LOW_RATING_THRESHOLD = 2;   // この値以下の平均で対象
-    const LOW_RATING_MIN_COUNT = 3;   // 評価付き口コミがこの件数以上たまってから判定
-    async function checkLowRatingAlert(store){
-      try{
-        const snap = await getDocs(query(collection(db,"reviews"), where("restaurantId","==",store.id)));
-        const rated = snap.docs.map(d=> d.data()).filter(r=> typeof r.rating === "number");
-        if(rated.length < LOW_RATING_MIN_COUNT) return;
-        const avg = rated.reduce((sum,r)=> sum + r.rating, 0) / rated.length;
-        const isLow = avg <= LOW_RATING_THRESHOLD;
-        const flagRef = doc(db,"lowRatingFlags",store.id);
-        const flagSnap = await getDoc(flagRef).catch(()=>null);
-        const alreadyAlerted = flagSnap?.exists() && flagSnap.data().alerted;
-        if(isLow && !alreadyAlerted){
-          await notifyOwners("low_rating_alert", `評価の低い口コミが続いています：${store.name}`,
-            `直近の口コミ平均が${avg.toFixed(1)}（${rated.length}件中）です。内容を確認してください。`,
-            `index.html?highlight=${store.id}`);
-          await setDoc(flagRef, { alerted: true, updatedAt: new Date().toISOString() });
-        }else if(!isLow && alreadyAlerted){
-          await setDoc(flagRef, { alerted: false, updatedAt: new Date().toISOString() });
-        }
-      }catch(e){ console.error("低評価アラートの判定に失敗しました", e); }
+    // お店の登録・編集・削除（/api/）。失敗したら理由を出す
+    async function changeStore(path, body){
+      try{ await post(path, body); await loadStoresAndRefresh(); return true; }
+      catch(e){ console.error(e); alert(e.message); return false; }
     }
-
     async function requestDelete(store){
       if(!confirm(`「${store.name}」の削除をオーナーに依頼します。よろしいですか？`)) return;
-      await updateDoc(doc(db,"restaurants",store.id), {
-        deleteRequested: true,
-        deleteRequestedBy: currentUser.uid,
-        deleteRequestedAt: new Date().toISOString(),
-      });
+      if(!await changeStore("shops/ask-delete", { id: store.id })) return;
       await notifyOwners("delete_request", `削除依頼：${store.name}`, `${currentNickname}さんが削除を依頼しました。`, `index.html?highlight=${store.id}`);
-      await loadStoresAndRefresh();
     }
     async function rejectDeleteRequest(store){
       if(!confirm(`「${store.name}」の削除依頼を却下します（お店は削除されません）。よろしいですか？`)) return;
-      await updateDoc(doc(db,"restaurants",store.id), {
-        deleteRequested: false, deleteRequestedBy: null, deleteRequestedAt: null,
-      });
-      await loadStoresAndRefresh();
+      await changeStore("shops/keep", { id: store.id });
     }
     async function deleteStore(store){
-      if(!confirm(`「${store.name}」を完全に削除します。元に戻せません。よろしいですか？`)) return;
-      await deleteDoc(doc(db,"restaurants",store.id));
-      await loadStoresAndRefresh();
+      if(!confirm(`「${store.name}」を削除します。一覧とお店のページから消えます。よろしいですか？`)) return;
+      await changeStore("shops/delete", { id: store.id });
     }
 
     // ---------------------------------------------------------------
@@ -1339,7 +1287,8 @@
       document.getElementById("sf-hours-end1").value = sfBh.end1 || "";
       document.getElementById("sf-hours-start2").value = sfBh.start2 || "";
       document.getElementById("sf-hours-end2").value = sfBh.end2 || "";
-      document.getElementById("sf-features").value = store?.features || prefill?.memo || "";
+      document.getElementById("sf-own").value = store?.own || "";
+      document.getElementById("sf-memo").value = store?.memo || prefill?.memo || "";
       const linksBox = document.getElementById("sf-links");
       linksBox.innerHTML = "";
       const initialLinks = store
@@ -1379,51 +1328,14 @@
     });
     document.getElementById("sf-cancel").addEventListener("click", resetStoreForm);
 
-    async function nextCurationNo(){
-      const snap = await getDocs(query(collection(db,"restaurants"), orderBy("curationNo","desc"), limit(1)));
-      if(snap.empty) return 1;
-      return (snap.docs[0].data().curationNo || 0) + 1;
+    // 地図の部品は、住所を調べるときに初めて読み込む
+    async function geocodeAddress(address){
+      const r = await geocode(address);
+      return r.ok ? r : null;
     }
 
-    function geocodeAddress(address){
-      return new Promise(resolve=>{
-        if(!geocoder || !address){ resolve(null); return; }
-        geocoder.geocode({address}, (results,status)=>{
-          if(status==="OK" && results[0]){
-            const l = results[0].geometry.location;
-            const comp = results[0].address_components || [];
-            const find = (type) => comp.find(c=> c.types.includes(type))?.long_name || "";
-            resolve({
-              lat:l.lat(), lng:l.lng(),
-              prefecture: find("administrative_area_level_1"),
-              city: find("locality"),
-              ward: find("sublocality_level_1"),
-            });
-          }else resolve(null);
-        });
-      });
-    }
-
-    // 大阪市の区 → おかログの通称エリアへの変換（実データ取込時と同じ対応表）
-    const OSAKA_WARD_AREA = {
-      "北区":"梅田・北新地・中之島", "福島区":"梅田・北新地・中之島",
-      "中央区":"心斎橋・難波・道頓堀", "浪速区":"心斎橋・難波・道頓堀",
-      "西区":"堀江・南船場",
-      "天王寺区":"天王寺・阿倍野", "阿倍野区":"天王寺・阿倍野",
-      "西成区":"新世界・西成",
-      "城東区":"京橋・鶴橋", "東成区":"京橋・鶴橋", "生野区":"京橋・鶴橋", "都島区":"京橋・鶴橋",
-      "淀川区":"新大阪・十三", "東淀川区":"新大阪・十三",
-      "此花区":"ベイエリア", "港区":"ベイエリア", "大正区":"ベイエリア", "西淀川区":"ベイエリア",
-      "住之江区":"大阪市南部", "住吉区":"大阪市南部", "東住吉区":"大阪市南部", "平野区":"大阪市南部",
-      "旭区":"大阪市東部", "鶴見区":"大阪市東部",
-    };
     // ジオコーディング結果から「エリア」を推測する（大阪市は区から変換、それ以外は市区町村名をそのまま採用）
-    function guessArea(geo){
-      if(!geo) return "";
-      if(geo.city === "大阪市" && geo.ward && OSAKA_WARD_AREA[geo.ward]) return OSAKA_WARD_AREA[geo.ward];
-      if(geo.ward) return geo.ward; // 堺市・京都市・神戸市など区がある政令指定都市はその区名
-      return geo.city || "";
-    }
+    function guessArea(geo){ return geo ? areaOf(geo.city, geo.ward) : ""; }
     // 住所欄からフォーカスが外れたら、都道府県・市区町村・エリアを自動入力する
     // 「実際に行って良かった店」用：都道府県・市区町村・エリアはすべて自由入力欄
     async function autofillOfficialAddressFields(address){
@@ -1464,7 +1376,9 @@
       const id = document.getElementById("sf-id").value;
       const address = document.getElementById("sf-address").value.trim();
       const scenes = [...document.querySelectorAll('#sf-scenes input[type=checkbox]:checked')].map(cb=>cb.value);
-      const geo = await geocodeAddress(address);
+      const before = id ? allStores.find(s=> s.id === id) : null;
+      // 住所を変えていなければ、今の位置をそのまま使う
+      const geo = before && before.address === address && before.lat != null ? before : await geocodeAddress(address);
       const links = collectLinks(document.getElementById("sf-links"));
       const data = {
         name: document.getElementById("sf-name").value.trim(),
@@ -1480,24 +1394,17 @@
           start2: document.getElementById("sf-hours-start2").value, end2: document.getElementById("sf-hours-end2").value,
         },
         closedDays: [...document.querySelectorAll('#sf-closed-days input[type=checkbox]:checked')].map(cb=>cb.value),
-        features: document.getElementById("sf-features").value.trim(),
+        own: document.getElementById("sf-own").value, memo: document.getElementById("sf-memo").value,
         links,
-        url: links[0]?.url || "", // 旧バージョン互換用（表示側はlinksを優先して使用）
         lat: geo ? geo.lat : null, lng: geo ? geo.lng : null,
-        updatedAt: new Date().toISOString(),
       };
       if(!geo) statusEl.textContent = "※住所から地図位置を特定できませんでした（保存はされます）";
-      if(id){
-        await updateDoc(doc(db,"restaurants",id), data);
-      }else{
-        data.deleteRequested = false;
-        data.curationNo = await nextCurationNo();
-        await addDoc(collection(db,"restaurants"), data);
-        if(promotingWishId){
-          // 「行ってみたい店」からの昇格で新規登録した場合、重複を防ぐため元データを削除する
-          await deleteDoc(doc(db,"wishlist",promotingWishId)).catch(e=> console.error("行ってみたい店データの削除に失敗しました", e));
-          promotingWishId = null;
-        }
+      try{ await post("shops/save", id ? { ...data, id } : data); }
+      catch(err){ console.error(err); statusEl.textContent = `保存できませんでした：${err.message}`; return; }
+      if(!id && promotingWishId){
+        // 「行ってみたい店」からの昇格で新規登録した場合、重複を防ぐため元データを削除する
+        await deleteDoc(doc(db,"wishlist",promotingWishId)).catch(e=> console.error("行ってみたい店データの削除に失敗しました", e));
+        promotingWishId = null;
       }
       resetStoreForm();
       await loadStoresAndRefresh();
@@ -1733,7 +1640,7 @@
     async function shareStoreCard(name, id, mode){
       const url = mode === "wishlist"
         ? `${location.origin}${location.pathname}?mode=wishlist&highlight=${id}`
-        : `${location.origin}${location.pathname}?highlight=${id}`;
+        : `${location.origin}/shop/${encodeURIComponent(id)}`;
       const text = `【おかログ】${name}\n${url}`;
       if(navigator.share){
         try{ await navigator.share({ title: `おかログ｜${name}`, text, url }); return; }
@@ -2058,7 +1965,7 @@
         (!ppFilter.pref || it.prefecture === ppFilter.pref) &&
         (!ppFilter.area || it.area === ppFilter.area) &&
         (!ppFilter.genre || it.genre === ppFilter.genre) &&
-        (!kw || `${it.name||""} ${it.features||it.memo||""}`.toLowerCase().includes(kw))
+        (!kw || `${it.name||""} ${it.own||""} ${it.memo||""}`.toLowerCase().includes(kw))
       );
       box.innerHTML = items.map(it=>{
         const key = `${ppActiveSource}:${it.id}`;
@@ -2385,7 +2292,7 @@
           infoWindow.open(map, marker);
         }
       }
-      if(window.innerWidth < 768) document.getElementById("map-pane").scrollIntoView({behavior:"smooth", block:"start"});
+      if(map && window.innerWidth < 768) document.getElementById("map-pane").scrollIntoView({behavior:"smooth", block:"start"});
     }
 
     // ---------------------------------------------------------------
@@ -2401,7 +2308,7 @@
           infoWindow.open(map, marker);
         }
       }
-      if(window.innerWidth < 768) document.getElementById("map-pane").scrollIntoView({behavior:"smooth", block:"start"});
+      if(map && window.innerWidth < 768) document.getElementById("map-pane").scrollIntoView({behavior:"smooth", block:"start"});
       saveState();
     }
     let userMarker = null;
@@ -2414,16 +2321,20 @@
       });
       if(state.nearMeOnly){ map.setCenter(userLocation); map.setZoom(14); }
     }
-    window.initMap = function(){
-      map = new google.maps.Map(document.getElementById("map"), { center:{lat:34.6937,lng:135.5023}, zoom:11, mapId:"OKALOG_MAP" });
-      infoWindow = new google.maps.InfoWindow();
-      geocoder = new google.maps.Geocoder();
-      renderUserLocationMarker();
-      loadStoresAndRefresh(true);
-      loadTrendingStores();
-      setupPlaceAutocomplete("sf");
-      setupPlaceAutocomplete("wl");
-    };
+    // 地図は「地図を見る」を押したときに初めて読み込む
+    document.getElementById("btn-map").addEventListener("click", async (e)=>{
+      const btn = e.target; btn.disabled = true; btn.textContent = "地図を読み込んでいます…";
+      try{
+        const maps = await loadMaps(); await maps.importLibrary("maps"); await maps.importLibrary("marker");
+        document.getElementById("map-closed").classList.add("hidden"); document.getElementById("map").classList.remove("hidden");
+        map = new maps.Map(document.getElementById("map"), { center:{lat:34.6937,lng:135.5023}, zoom:11, mapId:"OKALOG_MAP" });
+        infoWindow = new maps.InfoWindow();
+        renderUserLocationMarker();
+        if(viewMode === "official") applyFilters(); else applyWishlistFilter();
+      }catch(err){ console.error(err); btn.disabled = false; btn.textContent = "地図を読み込めませんでした。もう一度試す"; }
+    });
+    // 店名の候補は、店名欄を使い始めたときに読み込む
+    ["sf","wl"].forEach(prefix=> document.getElementById(`${prefix}-name`).addEventListener("focus", ()=> setupPlaceAutocomplete(prefix), { once:true }));
     // ---------------------------------------------------------------
     // 店名検索での自動入力（Google Places API）
     // 店名欄にGoogleマップと同じ候補入力を付け、選択すると店名・住所・営業時間（目安）・
@@ -2461,10 +2372,11 @@
         closedDays: closedLabels,
       };
     }
-    function setupPlaceAutocomplete(prefix){
+    async function setupPlaceAutocomplete(prefix){
       const input = document.getElementById(`${prefix}-name`);
-      if(!input || !google.maps.places) return;
-      const ac = new google.maps.places.Autocomplete(input, {
+      let places;
+      try{ places = await loadPlaces(); }catch(e){ console.error(e); return; } // 候補が出ないだけで、手で入力できる
+      const ac = new places.Autocomplete(input, {
         fields: ["name","formatted_address","opening_hours","price_level"],
       });
       ac.addListener("place_changed", async ()=>{
@@ -2501,6 +2413,7 @@
     }
     // type: "official"（赤・標準ピン）または "wishlist"（青ピン）で色分け
     function renderMarkers(items, type){
+      if(!map) return;
       Object.values(markers).forEach(m=> m.setMap(null)); markers = {};
       items.forEach(s=>{
         if(!s.lat || !s.lng) return;
@@ -2513,27 +2426,29 @@
         markers[s.id] = marker;
       });
     }
-    // 注目店（直近30日で口コミが2件以上ついた店）の判定用
+    // 注目店（直近30日で口コミが2件以上ついた店）。サーバーが一覧と一緒に返す
     let trendingStoreIds = new Set();
-    async function loadTrendingStores(){
-      try{
-        const snap = await getDocs(collection(db,"reviews"));
-        const cutoff = Date.now() - 30*24*60*60*1000;
-        const counts = {};
-        snap.docs.forEach(d=>{
-          const r = d.data();
-          const t = new Date(r.createdAt).getTime();
-          if(!r.restaurantId || isNaN(t) || t < cutoff) return;
-          counts[r.restaurantId] = (counts[r.restaurantId]||0) + 1;
-        });
-        trendingStoreIds = new Set(Object.keys(counts).filter(id=> counts[id] >= 2));
-        if(viewMode === "official") applyFilters();
-      }catch(e){ console.error(e); }
+    // 削除依頼の印（編集者以上だけが読める）
+    let deleteFlags = new Map();
+    async function loadDeleteFlags(){
+      deleteFlags = new Map();
+      if(currentRole === "owner" || currentRole === "editor"){
+        try{ deleteFlags = new Map((await api("shops/flags", { token: await currentUser.getIdToken() })).flags.map(f=> [f.id, f.mine])); }
+        catch(e){ console.error("削除依頼の読み込みに失敗しました", e); }
+      }
+      allStores.forEach(s=>{ s.deleteRequested = deleteFlags.has(s.id); s.deleteRequestedByMe = deleteFlags.get(s.id) === true; });
     }
 
     async function loadStoresAndRefresh(first){
-      const snap = await getDocs(collection(db,"restaurants"));
-      allStores = snap.docs.map(d=>({id:d.id, ...d.data()}));
+      try{
+        const { shops, hot } = await api("shops");
+        allStores = shops; trendingStoreIds = new Set(hot);
+      }catch(e){
+        console.error(e);
+        if(viewMode === "official") document.getElementById("list").innerHTML = `<p class="text-sm text-[var(--shu)] p-4">お店を読み込めませんでした。時間をおいて、もう一度開いてください。</p>`;
+        return;
+      }
+      await loadDeleteFlags();
       if(first){ restoreState(); renderFilterBar(); } else { fillPrefSelect(); fillAreaSelect(); }
       if(viewMode === "official") applyFilters();
       if(pendingHighlightId && allStores.some(s=> s.id === pendingHighlightId)){
@@ -2545,10 +2460,8 @@
     fillStaticFormOptions();
     fillWishlistFormOptions();
     requestUserLocation();
-    const mapScript = document.createElement("script");
-    mapScript.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&libraries=places&callback=initMap`;
-    mapScript.async = true;
-    document.head.appendChild(mapScript);
+    loadMyVisited(); loadMyFavorites();
+    loadStoresAndRefresh(true);
   </script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
 <title>おかログ｜データ取込・書き出しツール（オーナー専用）</title>
 <link rel="icon" href="logo.png" type="image/png">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -36,12 +37,12 @@
     <div>
       <label class="text-sm font-bold block mb-1">① CSVファイルを選択して取り込む</label>
       <input type="file" id="csv-file" accept=".csv" class="text-sm">
-      <p class="text-xs text-gray-500 mt-1">列の順番：name, genre, prefecture, city, area, address, taste, scenes, features, url, budget, hoursStart1, hoursEnd1, hoursStart2, hoursEnd2, closedDays（scenes・closedDaysは「;」区切り）</p>
+      <p class="text-xs text-gray-500 mt-1">列の順番：name, genre, prefecture, city, area, address, taste, scenes, features, url, budget, hoursStart1, hoursEnd1, hoursStart2, hoursEnd2, closedDays, own（scenes・closedDaysは「;」区切り。features は一覧に出るメモ、own は自分の言葉の感想）</p>
     </div>
-    <button id="btn-import" class="bg-[#B23A22] text-white text-sm rounded-full px-4 py-2 disabled:opacity-40" disabled>② Firestoreに取り込む</button>
+    <button id="btn-import" class="bg-[#B23A22] text-white text-sm rounded-full px-4 py-2 disabled:opacity-40" disabled>② 取り込む</button>
     <label class="flex items-start gap-2 text-xs text-[#B23A22] bg-[#FBEDE9] border border-[#B23A22]/30 rounded p-2">
       <input type="checkbox" id="wipe-before-import" class="mt-0.5">
-      <span>既存のお店データを全て削除してから取り込む（データを最新のリストで丸ごと入れ替えたいとき用。口コミは削除されません。元に戻せません）</span>
+      <span>既存のお店データを全て削除してから取り込む（データを最新のリストで丸ごと入れ替えたいとき用。お店のページのアドレスが変わり、今ある口コミやお気に入りとのつながりも切れます）</span>
     </label>
     <div id="log" class="text-xs font-mono bg-gray-50 border rounded p-3 h-64 overflow-y-auto whitespace-pre-wrap"></div>
   </div>
@@ -61,11 +62,13 @@
 </div>
 
 <script type="module">
-  import { auth, db, googleProvider, GOOGLE_MAPS_API_KEY } from "./firebase-init.js";
+  import { auth, db, googleProvider } from "./firebase-init.js";
+  import { api } from "./api.js";
+  import { geocode } from "./maps.js";
   import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-  import {
-    collection, getDocs, getDoc, setDoc, updateDoc, deleteDoc, doc, query, where, orderBy, limit
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  import { getDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const post = async (path, body)=> api(path, { body, token: await auth.currentUser.getIdToken() });
 
   const authStatus = document.getElementById("auth-status");
   const btnLogin = document.getElementById("btn-login");
@@ -126,32 +129,13 @@
 
   csvFile.addEventListener("change", ()=> btnImport.disabled = !csvFile.files.length);
 
-  let geocoder;
-  const mapScript = document.createElement("script");
-  mapScript.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&callback=onMapsReady`;
-  window.onMapsReady = ()=>{ geocoder = new google.maps.Geocoder(); };
-  document.head.appendChild(mapScript);
-
   function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
 
-  function geocodeOnce(address){
-    return new Promise((resolve)=>{
-      if(!geocoder){ resolve({ok:false, status:"NO_GEOCODER"}); return; }
-      geocoder.geocode({ address }, (results, status)=>{
-        if(status === "OK" && results[0]){
-          const loc = results[0].geometry.location;
-          resolve({ok:true, lat: loc.lat(), lng: loc.lng()});
-        }else{
-          resolve({ok:false, status});
-        }
-      });
-    });
-  }
   // 混雑（OVER_QUERY_LIMIT）のときは少し待って最大2回まで再挑戦する
   async function geocodeAddress(address){
     let lastStatus = "UNKNOWN";
     for(let attempt=0; attempt<3; attempt++){
-      const r = await geocodeOnce(address);
+      const r = await geocode(address);
       if(r.ok) return { ok:true, lat:r.lat, lng:r.lng };
       lastStatus = r.status;
       if(r.status !== "OVER_QUERY_LIMIT") return { ok:false, status:lastStatus };
@@ -160,19 +144,10 @@
     return { ok:false, status:lastStatus };
   }
 
-  async function nextCurationNo(){
-    const snap = await getDocs(query(collection(db,"restaurants"), orderBy("curationNo","desc"), limit(1)));
-    if(snap.empty) return 1;
-    return (snap.docs[0].data().curationNo || 0) + 1;
-  }
-
   async function wipeAllRestaurants(){
-    const snap = await getDocs(collection(db,"restaurants"));
-    log(`既存データ ${snap.docs.length}件を削除しています…`);
-    for(const d of snap.docs){
-      await deleteDoc(doc(db,"restaurants",d.id));
-    }
-    log("既存データの削除が完了しました。");
+    log("既存データを削除しています…");
+    const r = await post("shops/clear", { sure: "すべての店を消す" });
+    log(`既存データ ${r.n}件の削除が完了しました。`);
   }
 
   btnImport.addEventListener("click", async ()=>{
@@ -185,11 +160,13 @@
     }
     btnImport.disabled = true;
     logBox.innerHTML = "";
-    if(wipe){ await wipeAllRestaurants(); }
+    if(wipe){
+      try{ await wipeAllRestaurants(); }
+      catch(e){ log(`✘ 削除に失敗したので中止しました（${e.message}）`, "err"); btnImport.disabled = false; return; }
+    }
     Papa.parse(file, {
       header: true, skipEmptyLines: true,
       complete: async (results)=>{
-        let curationNo = wipe ? 1 : await nextCurationNo();
         log(`${results.data.length}件を読み込みました。取込を開始します…`);
         for(const row of results.data){
           const name = (row.name||"").trim();
@@ -202,7 +179,8 @@
               city:(row.city||"").trim(), area:(row.area||"").trim(), address:(row.address||"").trim(),
               taste: Number(row.taste) || 0,
               scenes: (row.scenes||"").split(";").map(s=>s.trim()).filter(Boolean),
-              features:(row.features||"").trim(), url:(row.url||"").trim(),
+              memo:(row.features||"").trim(), own:(row.own||"").trim(),
+              links: (row.url||"").trim() ? [{ label: /tabelog\.com/.test(row.url) ? "食べログ" : "外部リンク", url: row.url.trim() }] : [],
               budget:(row.budget||"").trim(),
               businessHours: {
                 start1:(row.hoursStart1||"").trim(), end1:(row.hoursEnd1||"").trim(),
@@ -210,11 +188,9 @@
               },
               closedDays: (row.closedDays||"").split(";").map(s=>s.trim()).filter(Boolean),
               lat: geo.ok?geo.lat:null, lng: geo.ok?geo.lng:null,
-              deleteRequested:false, curationNo:curationNo++, updatedAt:new Date().toISOString(),
             };
-            const ref = doc(collection(db, "restaurants"));
-            await setDoc(ref, data);
-            log(`✔ ${name} を登録しました（No.${data.curationNo}）`, "ok");
+            await post("shops/save", data);
+            log(`✔ ${name} を登録しました`, "ok");
           }catch(e){ log(`✘ ${name}：登録に失敗しました（${e.message}）`, "err"); }
           await sleep(150); // Googleへの問い合わせが集中しすぎないよう少し間隔を空ける
         }
@@ -225,17 +201,17 @@
   });
 
   document.getElementById("btn-export").addEventListener("click", async ()=>{
-    const snap = await getDocs(collection(db,"restaurants"));
-    const rows = snap.docs.map(d=>{
-      const s = d.data();
+    let shops;
+    try{ shops = (await api("shops")).shops; }catch(e){ alert(e.message); return; }
+    const rows = shops.map(s=>{
       return {
         name:s.name||"", genre:s.genre||"", prefecture:s.prefecture||"", city:s.city||"",
         area:s.area||"", address:s.address||"", taste:s.taste||0,
-        scenes:(s.scenes||[]).join(";"), features:s.features||"", url:s.url||"",
+        scenes:(s.scenes||[]).join(";"), features:s.memo||"", url:s.links?.[0]?.url||"",
         budget:s.budget||"",
         hoursStart1:s.businessHours?.start1||"", hoursEnd1:s.businessHours?.end1||"",
         hoursStart2:s.businessHours?.start2||"", hoursEnd2:s.businessHours?.end2||"",
-        closedDays:(s.closedDays||[]).join(";"),
+        closedDays:(s.closedDays||[]).join(";"), own:s.own||"",
       };
     });
     const csv = Papa.unparse(rows);
@@ -250,19 +226,20 @@
     const btn = document.getElementById("btn-repair");
     btn.disabled = true;
     document.getElementById("repair-log").innerHTML = "";
-    const snap = await getDocs(query(collection(db,"restaurants"), where("lat","==",null)));
-    if(snap.empty){
+    let list;
+    try{ list = (await api("shops")).shops.filter(s=> s.lat == null); }
+    catch(e){ repairLog(e.message, "err"); btn.disabled = false; return; }
+    if(!list.length){
       repairLog("地図位置が未取得のお店はありませんでした。");
       btn.disabled = false;
       return;
     }
-    repairLog(`${snap.docs.length}件、地図位置が未取得のお店が見つかりました。再取得を開始します…`);
-    for(const d of snap.docs){
-      const s = d.data();
+    repairLog(`${list.length}件、地図位置が未取得のお店が見つかりました。再取得を開始します…`);
+    for(const s of list){
       const geo = await geocodeAddress(s.address || "");
       if(geo.ok){
-        await updateDoc(doc(db,"restaurants",d.id), { lat:geo.lat, lng:geo.lng });
-        repairLog(`✔ ${s.name}：地図位置を取得できました`, "ok");
+        try{ await post("shops/locate", { id:s.id, lat:geo.lat, lng:geo.lng }); repairLog(`✔ ${s.name}：地図位置を取得できました`, "ok"); }
+        catch(e){ repairLog(`✘ ${s.name}：保存できませんでした（${e.message}）`, "err"); }
       }else{
         repairLog(`✘ ${s.name}：今回も取得できませんでした（Google応答：${geo.status} ／ 住所：${s.address || "(住所未入力)"}）`, "err");
       }

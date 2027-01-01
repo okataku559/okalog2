@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お店を登録する｜おかログ</title>
+<meta name="description" content="自分で行って良かったお店を、ログインなしで登録できます。">
+<meta name="theme-color" content="#1F2421">
+<link rel="icon" href="/logo.png" type="image/png">
+<link rel="stylesheet" href="/parts.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="logo" href="/"><img src="/logo.png" alt="おかログ" width="96" height="56"></a>
+<nav aria-label="サイト内"><a href="/">店を探す</a><a href="/area">エリア一覧</a><a href="/post">店を登録する</a></nav>
+</div></header>
+<main class="wrap">
+<h1>お店を登録する</h1>
+<p>自分で行って良かったお店を教えてください。ログインはいりません。運営が内容を確認してから載せます。</p>
+<form class="form" id="post" novalidate>
+<label><span>店名 <span class="must">必須</span></span><input name="name" maxlength="60" required></label>
+<label><span>都道府県 <span class="must">必須</span></span><select name="pref" required></select></label>
+<label><span>住所 <span class="must">必須</span></span><small>市区町村から番地まで</small><input name="address" maxlength="120" autocomplete="off" required></label>
+<label><span>ジャンル <span class="must">必須</span></span><select name="genre" required></select></label>
+<label><span>食べたもの <span class="must">必須</span></span><input name="ate" maxlength="100" required></label>
+<label><span>感想 <span class="must">必須</span></span><small>30文字以上。味、量、雰囲気、どんなときに向くかなど、自分の言葉で</small><textarea name="text" rows="6" maxlength="1000" required></textarea><small id="count" aria-live="polite">0文字</small></label>
+<fieldset><legend>お店との関係 <span class="must">必須</span></legend><div><label class="check"><input type="radio" name="rel" value="guest"><span>客として行った</span></label><label class="check"><input type="radio" name="rel" value="staff"><span>お店の関係者</span></label></div></fieldset>
+<label>予算（1人あたり・任意）<select name="budget"></select></label>
+<fieldset><legend>使いやすい場面（任意）</legend><div id="scenes"></div></fieldset>
+<label>お店の公式サイト（任意）<input name="site" type="url" inputmode="url" maxlength="300" placeholder="https://"></label>
+<label>ニックネーム（任意）<small>感想と一緒に載ります。本名は書かないでください</small><input name="nickname" maxlength="20" autocomplete="nickname"></label>
+<label class="hp" aria-hidden="true">この欄は空のままにしてください<input name="hp" tabindex="-1" autocomplete="off"></label>
+<label class="check"><input type="checkbox" name="visited"><span>自分で行ったお店です</span></label>
+<label class="check"><input type="checkbox" name="agree"><span><a href="/terms" target="_blank">利用規約</a>に同意します。文章をサイトに載せることを認め、他のサイトの文章は写していません</span></label>
+<p class="note">電話番号、メールアドレス、文章の中のURLは受け付けていません。</p>
+<div id="same" class="box" hidden></div>
+<p class="msg" role="status"></p>
+<button class="btn" type="submit">送る</button>
+</form>
+<section id="done" hidden><h2>受け付けました</h2><p>ありがとうございます。運営が確認してから載せます。載せるかどうかの連絡はしていません。</p><p><a class="btn" href="/">店を探す</a></p></section>
+</main>
+<footer class="foot"><div class="wrap"><a href="/">トップ</a><a href="/area">エリア一覧</a><a href="/guide">使い方</a><a href="/contact">お問い合わせ</a><a href="/terms">利用規約</a><a href="/privacy">プライバシーポリシー</a></div></footer>
+<script type="module" src="/post.js"></script>
+</body>
+</html>

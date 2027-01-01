@@ -1,0 +1,24 @@
+/* 口コミ・入力欄・ボタン。店のページとトップの両方で使う */
+:root{--dim:#F1EBDC;--soft:#5B5F5A}
+[hidden]{display:none!important}
+.btn{font:inherit;font-weight:700;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.4rem 1.25rem;border:1px solid var(--shu);border-radius:.5rem;background:var(--shu);color:#fff;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--shu-dark);color:#fff}.btn:disabled{opacity:.55;cursor:default}
+.btn.line{background:#fff;color:var(--shu)}.btn.line:hover{background:var(--dim)}.btn.line[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.say{white-space:pre-line}
+.stars{color:var(--kin);letter-spacing:.05em;white-space:nowrap}
+.rv{list-style:none;margin:0;padding:0}.rv li{padding:.9rem 0;border-bottom:1px solid var(--line)}.rv p{margin:.2rem 0}
+.by{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;font-size:.875rem}.by time{color:var(--soft)}
+.tag{font-size:.75rem;border:1px solid var(--line);background:var(--dim);border-radius:.25rem;padding:0 .4rem}
+.ops{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ops button:not(.btn){font:inherit;font-size:.875rem;min-height:44px;padding:0 .75rem;background:none;border:0;color:var(--shu);text-decoration:underline;cursor:pointer}
+.write{margin-top:1rem;background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:0 1rem}
+.write summary{cursor:pointer;font-weight:700;min-height:48px;line-height:48px}.write[open]{padding-bottom:1rem}
+.form{display:grid;gap:1rem;max-width:36rem}
+.form label{display:grid;gap:.25rem;font-weight:700;font-size:.9375rem}.form label small{font-weight:400;color:var(--soft)}
+.form input:not([type=checkbox]),.form select,.form textarea,.find{font:inherit;font-size:16px;font-weight:400;width:100%;min-height:44px;padding:.5rem .75rem;border:1px solid #A89F8A;border-radius:.5rem;background:#fff;color:inherit}
+.form .check{display:flex;gap:.6rem;align-items:flex-start;font-weight:400;min-height:44px;padding:.5rem 0}.form .check input{width:1.35rem;height:1.35rem;margin:.2rem 0 0;flex:none}
+.form fieldset{border:0;margin:0;padding:0}.form legend{font-weight:700;font-size:.9375rem;padding:0}.form fieldset div{display:flex;flex-wrap:wrap;gap:0 1.25rem}
+.form .btn{justify-self:start}
+.hp{position:absolute!important;left:-9999px}
+.must{color:var(--shu);font-size:.8125rem;font-weight:400}
+.msg{margin:0;color:var(--shu);min-height:1.8em}.msg.ok{color:var(--ink);font-weight:700}

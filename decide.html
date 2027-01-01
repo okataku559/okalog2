@@ -139,9 +139,10 @@
 
   <script type="module">
     import { db, analytics } from "./firebase-init.js";
+    import { api } from "./api.js";
     import { logEvent } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
     import {
-      collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, query, limit
+      collection, doc, getDoc, setDoc, updateDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     function escapeHtml(str){
@@ -409,11 +410,10 @@
     // --- グロース導線：評価の高いお店を数件表示 ---
     async function renderGrowthSamples(){
       try{
-        const snap = await getDocs(query(collection(db,"restaurants"), limit(20)));
-        const stores = snap.docs.map(d=> d.data()).filter(s=> (s.taste||0) >= 4);
+        const stores = (await api("picks")).shops;
         const picked = stores.sort(()=> Math.random()-0.5).slice(0,3);
         document.getElementById("growth-samples").innerHTML = picked.map(s=>
-          `<p>・${escapeHtml(s.name)}${s.area ? `（${escapeHtml(s.area)}）` : ""}</p>`
+          `<p>・<a href="/shop/${encodeURIComponent(s.id)}" class="underline underline-offset-2">${escapeHtml(s.name)}</a>${s.area ? `（${escapeHtml(s.area)}）` : ""}</p>`
         ).join("") || "";
       }catch(e){ console.error(e); }
     }

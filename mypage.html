@@ -514,7 +514,7 @@
         row.className = "mock p-3 flex items-center justify-between gap-2";
         row.innerHTML = `
           <div class="min-w-0">
-            <p class="font-bold text-sm truncate">${escapeHtml(v.storeName)}</p>
+            <p class="font-bold text-sm truncate"><a href="/shop/${encodeURIComponent(v.restaurantId)}" class="hover:underline underline-offset-2">${escapeHtml(v.storeName)}</a></p>
             <p class="text-xs text-[var(--ink)]/60">${escapeHtml(v.area)}${v.area && v.genre ? "／" : ""}${escapeHtml(v.genre)}</p>
           </div>
           <button class="text-xs underline underline-offset-2 text-[var(--shu)] shrink-0" data-role="unmark">記録を取り消す</button>

@@ -1,0 +1,43 @@
+/* 店・エリア・ジャンルのページと、登録・お問い合わせ・規約・承認画面で使う見た目 */
+:root{--ink:#1F2421;--paper:#FBF7EE;--dim:#F1EBDC;--shu:#B23A22;--shu-dark:#8C2C19;--kin:#8A6914;--line:#DDD3BE;--soft:#5B5F5A}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.8 "Noto Sans JP","Hiragino Kaku Gothic ProN",Meiryo,sans-serif;overflow-wrap:anywhere}
+.wrap{max-width:60rem;margin:0 auto;padding:0 1rem}
+a{color:var(--shu)}a:hover{color:var(--shu-dark)}
+:focus-visible{outline:3px solid #2B5DA6;outline-offset:2px}
+.top{background:var(--ink)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:.25rem 1rem;flex-wrap:wrap;padding-block:.5rem}
+.logo{display:block;line-height:0}.logo img{height:56px;width:auto;border-radius:.5rem}
+.top nav{display:flex;flex-wrap:wrap}
+.top nav a{color:var(--paper);font-size:.875rem;display:inline-flex;align-items:center;min-height:44px;padding:0 .6rem}
+main.wrap{padding-block:1rem 3rem;min-height:60vh}
+h1{font-size:1.6rem;line-height:1.4;margin:.5rem 0 .25rem;text-wrap:balance}
+h2{font-size:1.15rem;line-height:1.5;margin:0 0 .5rem}
+h1,h2{font-family:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:800}
+section{margin-top:2rem}
+p{margin:.5rem 0}
+.sub,.note{color:var(--soft)}.note{font-size:.875rem}
+.crumbs ol{display:flex;flex-wrap:wrap;list-style:none;margin:0;padding:0;font-size:.8125rem;color:var(--soft)}
+.crumbs li{display:flex;align-items:center;min-height:44px}.crumbs li+li::before{content:"›";margin:0 .5rem}
+.crumbs a{display:inline-flex;align-items:center;min-height:44px}
+.acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.own{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:1.25rem}
+.own .say{font-size:1.0625rem;line-height:2;margin:0;max-width:40em}.own .wait{margin:0;color:var(--soft)}
+.facts{margin:0;border-top:1px solid var(--line)}
+.facts div{display:grid;grid-template-columns:8.5em 1fr;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.facts dt{color:var(--soft);font-size:.875rem}.facts dd{margin:0}.facts a,.note a{display:inline-flex;align-items:center;min-height:44px}.facts a{margin:-.5rem 0}
+.map{height:18rem;display:grid;place-items:center;background:var(--dim);border:1px solid var(--line);border-radius:.75rem;margin:1rem 0;overflow:hidden}
+.links{display:flex;flex-wrap:wrap;gap:0 1.25rem}.links a{display:inline-flex;align-items:center;min-height:44px}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.75rem}
+.cards a{display:block;height:100%;padding:.9rem 1rem;background:#fff;border:1px solid var(--line);border-radius:.75rem;color:inherit;text-decoration:none}
+.cards a:hover{border-color:var(--shu)}
+.cards b,.cards span,.cards q{display:block}.cards span{font-size:.8125rem;color:var(--soft)}.cards q{font-size:.875rem;quotes:none;margin-top:.25rem}
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.chips a{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:0 .9rem;background:#fff;border:1px solid var(--line);border-radius:.5rem;color:inherit;text-decoration:none}
+.chips a:hover{border-color:var(--shu)}.chips small{color:var(--soft)}
+.prose{max-width:44rem}.prose ul{padding-left:1.25rem}
+.box{background:#fff;border:1px solid var(--line);border-radius:.75rem;padding:1rem;margin:.75rem 0}
+.foot{background:var(--dim);border-top:1px solid var(--line);font-size:.875rem}
+.foot .wrap{display:flex;flex-wrap:wrap;gap:0 1.25rem;padding-block:1rem}.foot a{display:inline-flex;align-items:center;min-height:44px;color:inherit}
+@media(max-width:30rem){.facts div{grid-template-columns:7em 1fr}h1{font-size:1.4rem}.top nav a{padding:0 .4rem;font-size:.8125rem}}
