@@ -52,13 +52,13 @@
     <!-- はじめに：2つのリスト -->
     <section class="mb-4">
       <p class="text-sm leading-relaxed mb-4">
-        「本当に行って良かったお店」だけを厳選して載せる、身内・仲間内向けのグルメサイトです。
+        「本当に行って良かったお店」だけを載せるグルメサイトです。見るのも、お店の登録も、口コミも、ログインなしでできます。
         気になっているだけの「行ってみたい店」も一緒に管理できます。タップで詳しく開けます👇
       </p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div class="mock p-4" style="border-left:4px solid var(--shu)">
           <p class="font-bold text-sm" style="color:var(--shu)"><span class="pin pin-official"></span>&nbsp; 実際に行って良かった店</p>
-          <p class="text-xs mt-2 text-[var(--ink)]/70">本当に良かったお店の正式なリスト。地図は<b>赤ピン</b>。誰でも見られます。</p>
+          <p class="text-xs mt-2 text-[var(--ink)]/70">本当に良かったお店のリスト。地図は<b>赤ピン</b>。誰でも見られて、<a href="/post" class="underline">誰でも登録できます</a>（運営が確認してから載ります）。</p>
         </div>
         <div class="mock p-4" style="border-left:4px solid var(--wish)">
           <p class="font-bold text-sm" style="color:var(--wish)"><span class="pin pin-wish"></span>&nbsp; 行ってみたい店</p>
@@ -75,13 +75,13 @@
           <li>📍 <b>都道府県 → エリア → ジャンル → シーン</b>の順に選ぶと、ボタン不要で自動的に一覧が絞り込まれます</li>
           <li>➕ 編集者・オーナーには「＋ 実際に行って良かった店を登録する」という<b>折りたたみ式の登録フォーム</b>が表示されます。普段は閉じているので閲覧の邪魔になりません。保存すると自動で閉じます</li>
           <li>📮 住所を入力すると、<b>都道府県・市区町村・エリアが自動入力</b>されます（自動入力できなかった場合のみ手動で入力）</li>
-          <li>📋🗺️ スマホでは画面上部の<b>「リスト／地図」タブ</b>で表示を切り替えられます。地図を大きく見たいときは「地図」を選ぶと画面いっぱいに表示されます</li>
+          <li>🗺️ 地図は、一覧の上の<b>「地図を見る」</b>を押すと表示されます</li>
           <li>📌 地図のピンをタップすると吹き出しが出て、<b>「詳しく見る」</b>でそのお店の詳細カードにジャンプします（地図から探すのに便利です）</li>
-          <li>🗺️ カードをタップしても地図が該当のお店にジャンプします（スマホでは自動的に地図表示に切り替わります）</li>
-          <li>⭐ 星評価・おすすめポイント（編集者コメント）付きで見られます</li>
+          <li>🗺️ 地図を出しているときは、カードをタップすると地図がそのお店に移動します</li>
+          <li>🏠 店名か「お店のページ」を押すと、感想・営業時間の目安・口コミ・近くの店をまとめて見られます</li>
           <li>🔗 参考リンクは「食べログ」「Instagram」など<b>複数まとめて</b>プルダウンで選んで登録できます</li>
-          <li>💬 「口コミを見る・書く」はログインしていれば誰でも投稿できます</li>
-          <li>✅ <b>「実際に行った」ボタン</b>を押すと、自分が行ったお店としてマイページに記録されます（他の人には表示されません）</li>
+          <li>💬 「口コミを見る・書く」は<b>ログインなし</b>でも投稿できます。運営が確認してから載ります</li>
+          <li>✅ <b>「実際に行った」ボタン</b>を押すと、自分が行ったお店として記録されます（他の人には表示されません）。ログイン中はマイページに、ログインしていないときはこの端末の中に残ります。お気に入りも同じです</li>
           <li>⚠️ 店名・住所を入力すると、既に同じお店が登録されていないか自動でチェックされます（支店違いならそのまま登録してOK）</li>
           <li>🔗 カードの<b>「共有する」</b>ボタンから、そのお店のページへのリンクをLINE・X・Instagramなどに直接送れます（対応していない環境ではメッセージがコピーされます）</li>
         </ul>
@@ -148,9 +148,9 @@
             </thead>
             <tbody>
               <tr><td class="p-2 border border-[var(--line)]">検索・閲覧</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
-              <tr><td class="p-2 border border-[var(--line)]">口コミ投稿</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
+              <tr><td class="p-2 border border-[var(--line)]">店の登録の申し込み・口コミ（確認後に掲載）</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
               <tr><td class="p-2 border border-[var(--line)]">行ってみたい店の登録</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
-              <tr><td class="p-2 border border-[var(--line)]">実際に行って良かった店の登録・編集</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
+              <tr><td class="p-2 border border-[var(--line)]">確認なしでの店の登録・編集</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">○</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
               <tr><td class="p-2 border border-[var(--line)]">お店の削除</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">依頼のみ</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
               <tr><td class="p-2 border border-[var(--line)]">CSV一括取込・書き出し</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">－</td><td class="text-center p-2 border border-[var(--line)]">○</td></tr>
             </tbody>
@@ -167,6 +167,7 @@
         <ul class="text-sm space-y-1.5">
           <li>🔐 右上「Googleでログイン」だけ。パスワード不要</li>
           <li>✏️ 「表示名を変更」で、口コミ等に出るニックネームを自由に設定</li>
+          <li>🙆 お店を見る・登録する、口コミ、お気に入りはログインなしで使えます。ログインが要るのは「行ってみたい店」、友達との共有、幹事サポートです</li>
         </ul>
       </div>
     </details>
@@ -265,7 +266,9 @@
 
   <footer class="text-center text-xs text-[var(--ink)]/40 py-8 space-x-3">
     <a href="index.html" class="underline underline-offset-2">ホームに戻る</a>
-    <a href="privacy.html" class="underline underline-offset-2">プライバシーポリシー</a>
+    <a href="/contact" class="underline underline-offset-2">お問い合わせ</a>
+    <a href="/terms" class="underline underline-offset-2">利用規約</a>
+    <a href="/privacy" class="underline underline-offset-2">プライバシーポリシー</a>
   </footer>
 
 </body>
