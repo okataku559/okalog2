@@ -53,7 +53,7 @@
   #wishlist-filter-details select, #wishlist-filter-details button, #wishlist-filter-details label, .store-card button, .store-card a:not(h3 a){ min-height:44px; display:inline-flex; align-items:center; }
   .hidden{ display:none !important; }
   /* 検索欄を上に固定するのは、広い画面だけ。スマホで固定すると、検索欄が画面を覆ってお店が見えなくなる */
-  @media (min-width:768px) and (min-height:700px){ #official-controls{ position:sticky; top:0; z-index:20; } }
+  @media (min-width:768px) and (min-height:850px){ #official-controls{ position:sticky; top:0; z-index:20; } }
   dialog::backdrop{ background:rgba(31,36,33,.5); }
   dialog{ border:none; border-radius:.75rem; padding:0; }
   ::-webkit-scrollbar{ width:8px; } ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
@@ -461,6 +461,8 @@
     <section id="list-pane">
       <p id="result-count" class="text-xs text-[var(--ink)]/60 mb-2 px-1"></p>
       <div id="list" class="flex flex-col gap-3"></div>
+      <p id="list-stuck" class="hidden text-sm p-4">お店の一覧を表示できませんでした。ページを読み込み直してください。<a class="underline" href="/area">エリアとジャンルから探す</a>こともできます。</p>
+      <script>setTimeout(function(){ if(!document.getElementById("result-count").textContent && !document.getElementById("list").children.length) document.getElementById("list-stuck").classList.remove("hidden"); }, 10000);</script>
       <div id="empty-state" class="hidden text-center py-16 text-sm text-[var(--ink)]/60"></div>
     </section>
   </main>
@@ -2461,8 +2463,8 @@
       }
     }
 
-    // スマホでは検索欄を閉じておき、開いてすぐお店が見えるようにする
-    if(window.innerWidth < 768) ["official-filter-details","wishlist-filter-details"].forEach(id=> document.getElementById(id).open = false);
+    // スマホと、縦が短いPCでは検索欄を閉じておき、開いてすぐお店が見えるようにする
+    if(window.innerWidth < 768 || window.innerHeight < 850) ["official-filter-details","wishlist-filter-details"].forEach(id=> document.getElementById(id).open = false);
     fillStaticFormOptions();
     fillWishlistFormOptions();
     requestUserLocation();

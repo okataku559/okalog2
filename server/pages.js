@@ -1,5 +1,6 @@
 // 店・エリア・ジャンルのページと sitemap.xml
 import {h, raw, jsonld} from './html.js';
+import {V} from './version.js';
 import {SITE, isMain, isListed, enough, cached, Bad} from './common.js';
 import {slug, unslug, areaPath, genrePath, shopPath} from './slug.js';
 import {safeUrl} from '../safe.js';
@@ -30,8 +31,8 @@ ${path && h`<link rel="canonical" href="${SITE + path}">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#1F2421">
 <link rel="icon" href="/logo.png" type="image/png">
-<link rel="stylesheet" href="/parts.css">
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/parts.css?v=${V}">
+<link rel="stylesheet" href="/site.css?v=${V}">
 ${path && [list, ...data].map(jsonld)}
 </head>
 <body>
@@ -44,7 +45,7 @@ ${crumbs.length > 0 && h`<nav class="crumbs" aria-label="現在地"><ol>${trail.
 ${body}
 </main>
 <footer class="foot"><div class="wrap"><a href="/">トップ</a><a href="/area">エリア一覧</a><a href="/guide">使い方</a><a href="/contact">お問い合わせ</a><a href="/terms">利用規約</a><a href="/privacy">プライバシーポリシー</a></div></footer>
-${script && h`<script type="module" src="${script}"></script>`}
+${script && h`<script type="module" src="${script}?v=${V}"></script>`}
 </body>
 </html>`;
   return new Response(out.s, {status, headers: {'content-type': 'text/html; charset=utf-8', 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', ...(show ? {} : {'x-robots-tag': 'noindex'})}});
