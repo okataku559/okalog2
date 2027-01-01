@@ -381,3 +381,23 @@ STEP 7・STEP 10と同じ要領で、**3つ目のテンプレート**を作成�
 - `index.html`（更新）
 - `mypage.html`（更新）
 - `firestore.rules`の中身をFirebaseコンソールの「ルール」に貼り直して公開
+
+---
+
+## お店と口コミのデータ（Cloudflare D1）・店ごとのページ
+
+上の手順のうち、お店（restaurants）と口コミ（reviews）、EmailJS の部分は古い内容です。今は次の作りです。
+
+- お店・口コミ・投稿・連絡は Cloudflare D1（バインド名 `DB`）に置く。表の形は `schema.sql`
+- 行ってみたい店・連絡先・グループ・通知・幹事サポート・お気に入り・行った店・利用者は Firebase のまま
+- `functions/` が入口、中身は `server/`。`api.js`＝登録や承認の受付、`pages.js`＝店・エリア・ジャンルのページと sitemap、`slug.js`＝URLの英字の対応表、`auth.js`＝ログインの確認、`common.js`＝検索に出す条件（80文字・3店）
+- 確認用サイト（プレビュー環境）と本番には、別々の D1 をつなぐ
+
+| すること | コマンド |
+|---|---|
+| Firestore の公開データから D1 に入れる SQL を作る | `python3 tools/export_d1.py`（`tools/out/` にできる。コミットしない） |
+| 試験 | `node test_api.mjs` |
+| 手元で動かす | `node dev.mjs`（http://localhost:4193） |
+| 手元で管理の画面も試す（Firebase へ書き込まない） | `node dev.mjs --fake` |
+
+公開するファイルを増やしたときは `build.sh` の一覧に足す。
